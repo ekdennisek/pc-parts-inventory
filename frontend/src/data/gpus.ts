@@ -441,4 +441,19 @@ export const graphicsCards: GraphicsCard[] = [
         releaseYear: 2011,
         box: false,
     },
+    {
+        id: "gpu-30",
+        name: "MSI R6950 Twin Frozr III Power Edition/OC",
+        brand: "MSI",
+        description: "912-V246-016",
+        series: "Radeon HD 6000",
+        memory: 2,
+        memoryType: "GDDR5",
+        coreClock: 850,
+        boostClock: 0, // TODO
+        powerConsumption: 200,
+        interface: "PCIe 2.0",
+        releaseYear: 2011,
+        box: false,
+    },
 ];
