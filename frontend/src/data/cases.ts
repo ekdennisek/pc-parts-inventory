@@ -81,7 +81,7 @@ export const cases: Case[] = [
         name: "Mission SG GGX 1.2",
         brand: "Mission SG",
         description:
-            'ATX mid-tower case with sound-dampening ABS front panel, 120 mm rear fan included, GPU up to 345 mm, cooler up to 160 mm, 2x2.5" + 2x3.5" internal drive bays (see https://www.komplettforetag.se/product/1318228/datorutrustning/datorkomponenter/chassibarebone/midi-tower/mission-sg-ggx-12-chassi)',
+            'ATX mid-tower case with 2x2.5" + 2x3.5" internal drive bays (see https://www.komplettforetag.se/product/1318228/datorutrustning/datorkomponenter/chassibarebone/midi-tower/mission-sg-ggx-12-chassi)',
         supportedFormFactors: ["ATX", "Micro ATX", "Mini ITX"],
         external525Drives: 0,
         external35Drives: 0,
