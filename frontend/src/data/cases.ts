@@ -86,7 +86,7 @@ export const cases: Case[] = [
         external525Drives: 0,
         external35Drives: 0,
         glassPanel: false,
-        releaseYear: 2025,
+        releaseYear: 2023, // TODO Probably older
         condition: "working",
     },
 ];
