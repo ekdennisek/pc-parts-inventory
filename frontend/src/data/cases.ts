@@ -76,4 +76,17 @@ export const cases: Case[] = [
         releaseYear: 2004,
         condition: "working",
     },
+    {
+        id: "case-7",
+        name: "Mission SG GGX 1.2",
+        brand: "Mission SG",
+        description:
+            'ATX mid-tower case with 2x2.5" + 2x3.5" internal drive bays (see https://www.komplettforetag.se/product/1318228/datorutrustning/datorkomponenter/chassibarebone/midi-tower/mission-sg-ggx-12-chassi)',
+        supportedFormFactors: ["ATX", "Micro ATX", "Mini ITX"],
+        external525Drives: 0,
+        external35Drives: 0,
+        glassPanel: false,
+        releaseYear: 2023, // TODO Probably older
+        condition: "working",
+    },
 ];
