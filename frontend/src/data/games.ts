@@ -555,4 +555,20 @@ export const games: Game[] = [
         tags: ["action", "fps"],
         case: "jewel-case",
     },
+    {
+        id: "4005209088909",
+        name: "S.T.A.L.K.E.R: Shadow of Chernobyl",
+        releaseYear: 2007,
+        status: "owned",
+        tags: ["fps"],
+        case: "keep-case",
+    },
+    {
+        id: "3348542195851",
+        name: "F.E.A.R.",
+        releaseYear: 2005,
+        status: "owned",
+        tags: ["fps"],
+        case: "keep-case",
+    },
 ];
