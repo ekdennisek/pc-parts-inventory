@@ -7,7 +7,7 @@ A (mostly) vibe coded page to keep track of my used and spare PC components. Not
 - `shared` – the API contract: [Zod](https://zod.dev) schemas for all parameters and responses, and the types derived from them
 - `backend` – the data, as TypeScript files, and the API that serves it. Runs as a Scaleway Serverless Function
 - `frontend` – the React app
-- `infrastructure/scaleway` – OpenTofu configuration and [deployment instructions](infrastructure/scaleway/README.md)
+- `infrastructure` – OpenTofu configuration and [deployment instructions](infrastructure/README.md)
 
 To add or change parts, builds, games and wishlists, edit the files in `backend/src/data`.
 
