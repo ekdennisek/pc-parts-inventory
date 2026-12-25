@@ -1,5 +1,4 @@
-import type { CpuSocket } from "../data/sockets";
-import { intelSockets, amdSockets } from "../data/sockets";
+import { amdSockets, intelSockets, type CpuSocket } from "@pc-parts/shared";
 
 /** Intel sockets, then AMD. Sockets used by both go with the given CPU brand, Intel when unknown. */
 export const getSocketSortOrder = (socket: CpuSocket, brand?: string): number => {

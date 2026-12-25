@@ -1,0 +1,32 @@
+.api-status {
+    padding: 6rem 1.5rem;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.api-status h1 {
+    margin-bottom: 1rem;
+    color: var(--text);
+}
+
+.api-status button {
+    margin-top: 1.5rem;
+    padding: 0.6rem 1.25rem;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+/* Fast responses never show the message */
+.api-status.loading {
+    animation: api-status-appear 0.2s 0.3s both;
+}
+
+@keyframes api-status-appear {
+    from {
+        opacity: 0;
+    }
+}

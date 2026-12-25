@@ -1,13 +1,12 @@
-import React, { useCallback, useMemo, useEffect, useRef, useState } from "react";
-import { useParams, useSearchParams, useNavigationType } from "react-router-dom";
+import React, { use, useCallback, useMemo, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { SearchBar } from "../components/SearchBar";
 import { FilterDropdown } from "../components/FilterDropdown";
 import { FilterBar } from "../components/FilterBar";
 import { ScrollToTop } from "../components/ScrollToTop";
 import { DetailedPartCard } from "../components/DetailedPartCard";
-import { allParts } from "../data/parts";
-import { allWishlists } from "../data/wishlist";
-import { usedPartIds } from "../data/builds";
+import { callApi } from "../api/client";
+import { useUsedPartIds } from "../hooks/useUsedPartIds";
 import type {
     PartType,
     AnyPart,
@@ -24,6 +23,7 @@ import type {
 } from "../types";
 import {
     PART_TYPES,
+    partTypeSchema,
     gpuInterfaces,
     getSocketColor,
     motherboardFormFactors,
@@ -44,8 +44,15 @@ import {
 } from "../components/MotherboardSummary";
 import { Wishlist } from "../components/Wishlist";
 import { getRamSpecKey, getRamSpecLabel } from "../utils/ramSpec";
-import { amdSockets, intelSockets, type CpuSocket } from "../data/sockets";
-import { amdGpuSeries, atiGpuSeries, matroxGpuSeries, nvidiaGpuSeries } from "../data/gpuSeries";
+import {
+    amdGpuSeries,
+    amdSockets,
+    atiGpuSeries,
+    intelSockets,
+    matroxGpuSeries,
+    nvidiaGpuSeries,
+    type CpuSocket,
+} from "@pc-parts/shared";
 import { getSocketSortOrder } from "../utils/socketSortOrder";
 
 type SortOption = "standard" | "releaseYear" | "name";
@@ -132,9 +139,31 @@ function useRememberedToggle(storageKey: string): [boolean, () => void] {
 }
 
 export const PartPage: React.FC = () => {
-    const { partType } = useParams<{ partType: PartType }>();
+    const { partType } = useParams();
+    const { data: validPartType } = partTypeSchema.safeParse(partType);
+
+    if (!validPartType) {
+        return (
+            <div className="part-page">
+                <div className="error-message">
+                    <h1>Page Not Found</h1>
+                    <p>The requested part type does not exist.</p>
+                </div>
+            </div>
+        );
+    }
+
+    return <PartList partType={validPartType} />;
+};
+
+const PartList: React.FC<{ partType: PartType }> = ({ partType }) => {
+    // Both requests are started before waiting for either
+    const partsCall = callApi("getPartsByType", { partType });
+    void callApi("getBuilds", {});
+    const { parts, wishlist: wishes } = use(partsCall);
+    const usedPartIds = useUsedPartIds();
+
     const [searchParams, setSearchParams] = useSearchParams();
-    const navigationType = useNavigationType();
     const [detailModal, setDetailModal] = useState<{ part: AnyPart; partType: PartType } | null>(
         null,
     );
@@ -142,18 +171,6 @@ export const PartPage: React.FC = () => {
     const [isMotherboardSummaryOpen, toggleMotherboardSummary] =
         useRememberedToggle("motherboardSummaryOpen");
     const [isWishlistOpen, toggleWishlist] = useRememberedToggle("wishlistOpen");
-
-    // Clear query params when switching between part types via forward navigation,
-    // but preserve them on browser back/forward (POP) since the browser restores the correct URL.
-    const prevPartTypeRef = useRef(partType);
-    useEffect(() => {
-        if (prevPartTypeRef.current !== partType) {
-            prevPartTypeRef.current = partType;
-            if (navigationType !== "POP") {
-                setSearchParams({}, { replace: true });
-            }
-        }
-    }, [partType, setSearchParams, navigationType]);
 
     const searchTerm = searchParams.get("search") ?? "";
     const sortOption = (searchParams.get("sort") ?? "standard") as SortOption;
@@ -300,16 +317,6 @@ export const PartPage: React.FC = () => {
             }),
         [setSearchParams],
     );
-
-    // Get parts for the current part type
-    const parts = useMemo(() => {
-        if (!partType || !allParts[partType]) {
-            return [];
-        }
-        return allParts[partType];
-    }, [partType]);
-
-    const wishes = partType ? (allWishlists[partType] ?? []) : [];
 
     // Compute year options from parts data
     const yearOptions = useMemo(() => {
@@ -589,18 +596,6 @@ export const PartPage: React.FC = () => {
             : partType === "ram"
               ? "Memory Type"
               : "Socket";
-
-    // Handle invalid part type
-    if (!partType || !allParts[partType]) {
-        return (
-            <div className="part-page">
-                <div className="error-message">
-                    <h1>Page Not Found</h1>
-                    <p>The requested part type does not exist.</p>
-                </div>
-            </div>
-        );
-    }
 
     const partTypeLabel = PART_TYPES[partType];
 

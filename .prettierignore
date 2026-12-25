@@ -1,0 +1,7 @@
+infrastructure
+.github
+.vscode
+**/dist
+**/.vite
+package-lock.json
+.claude

@@ -4,13 +4,13 @@ import { formatPciId } from "./pciId";
 type KeysOfUnion<T> = T extends unknown ? keyof T : never;
 export type WishlistField = KeysOfUnion<AnyWishlistPart>;
 
+// Also decides the order of the wishlist columns
 const fieldLabels: Record<WishlistField, string> = {
     name: "Name",
     brand: "Brand",
     description: "Description",
     releaseYear: "Release Year",
     condition: "Condition",
-    box: "Original Box",
     cores: "Cores",
     threads: "Threads",
     baseClock: "Base Clock",
@@ -27,6 +27,7 @@ const fieldLabels: Record<WishlistField, string> = {
     maxMemory: "Max Memory",
     expansionSlots: "Expansion Slots",
     ioShield: "I/O Shield",
+    box: "Original Box",
     wattage: "Wattage",
     efficiency: "Efficiency",
     modular: "Modular",
@@ -94,7 +95,7 @@ export function matchesWish(part: AnyPart, wish: AnyWishlistPart): boolean {
     });
 }
 
-/** The fields used by any of the wishes, in the order they first appear */
+/** The fields used by any of the wishes, in the order of the labels above */
 export function getWishlistFields(wishes: AnyWishlistPart[]): WishlistField[] {
     const fields = new Set<WishlistField>();
     for (const wish of wishes) {
@@ -102,7 +103,7 @@ export function getWishlistFields(wishes: AnyWishlistPart[]): WishlistField[] {
             if (value !== undefined) fields.add(field as WishlistField);
         }
     }
-    return [...fields];
+    return (Object.keys(fieldLabels) as WishlistField[]).filter((field) => fields.has(field));
 }
 
 export function getWishlistFieldLabel(field: WishlistField): string {

@@ -5,9 +5,25 @@ on:
     branches:
       - master
 
+# Never run two deploys at once
+concurrency: deploy
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+
+    env:
+      SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
+      SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+      SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_DEFAULT_PROJECT_ID }}
+      SCW_DEFAULT_ORGANIZATION_ID: ${{ secrets.SCW_DEFAULT_ORGANIZATION_ID }}
+      # Scaleway Object Storage speaks the S3 protocol, so the state backend and the AWS CLI
+      # take the Scaleway key under these names
+      AWS_ACCESS_KEY_ID: ${{ secrets.SCW_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.SCW_SECRET_KEY }}
+      AWS_REGION: fr-par
+      AWS_ENDPOINT_URL_S3: https://s3.fr-par.scw.cloud
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
 
     steps:
       - name: Checkout code
@@ -18,20 +34,37 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Install dependencies and build app
-        working-directory: ./frontend
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, test and build
         run: |
-          npm ci
+          npm run lint
+          npm test
           npm run build
 
-      - name: Deploy to AWS
-        working-directory: ./infrastructure
-        env:
-          CDK_DEFAULT_ACCOUNT: ${{ secrets.CDK_DEFAULT_ACCOUNT }}
-          CDK_DEFAULT_REGION: ${{ secrets.CDK_DEFAULT_REGION }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          DOMAIN_NAME: ${{ secrets.DOMAIN_NAME }}
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+
+      - name: Deploy infrastructure and backend
+        working-directory: ./infrastructure/scaleway
         run: |
-          npm ci
-          npx cdk deploy --require-approval never
+          tofu init -input=false
+          tofu apply -input=false -auto-approve
+          echo "SITE_BUCKET=$(tofu output -raw site_bucket)" >> "$GITHUB_ENV"
+
+      # Hashed assets go first, so index.html never refers to files that aren't there yet
+      - name: Deploy frontend
+        run: |
+          aws s3 sync frontend/dist "s3://$SITE_BUCKET" --acl public-read \
+            --exclude index.html --cache-control "public, max-age=86400"
+          aws s3 cp frontend/dist/index.html "s3://$SITE_BUCKET/index.html" --acl public-read \
+            --cache-control no-cache
+          aws s3 sync frontend/dist "s3://$SITE_BUCKET" --acl public-read --delete \
+            --exclude index.html --cache-control "public, max-age=86400"
+
+      - name: Show CNAME target
+        working-directory: ./infrastructure/scaleway
+        run: tofu output cname_target
