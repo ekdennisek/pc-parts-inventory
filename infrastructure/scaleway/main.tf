@@ -143,7 +143,8 @@ resource "scaleway_edge_services_head_stage" "main" {
 
 output "cname_target" {
   description = "What the CNAME record of the domain should point to. Also serves the site directly."
-  value       = scaleway_edge_services_dns_stage.main.default_fqdn
+  # The default_fqdn of the DNS stage is empty, but the address always has this form
+  value = "${scaleway_edge_services_pipeline.main.id}.svc.edge.scw.cloud"
 }
 
 output "api_url" {
