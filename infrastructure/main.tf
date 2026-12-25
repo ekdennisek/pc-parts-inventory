@@ -73,8 +73,8 @@ resource "scaleway_object_bucket_website_configuration" "site" {
 # Built by "npm run build -w backend"
 data "archive_file" "api" {
   type        = "zip"
-  source_dir  = "${path.module}/../../backend/dist/function"
-  output_path = "${path.module}/../../backend/dist/function.zip"
+  source_dir  = "${path.module}/../backend/dist/function"
+  output_path = "${path.module}/../backend/dist/function.zip"
 }
 
 # Scaleway rejects names as short as "ppi" for namespaces
