@@ -1,8 +1,8 @@
 # Deploying to Scaleway
 
-[main.tf](main.tf) describes everything: a bucket for the frontend, a serverless function for the
-backend, and an Edge Services pipeline that serves both on `ppi.dennisek.se`. Every push to `master`
-deploys through [GitHub Actions](../../.github/workflows/github-actions.yml).
+[main.tf](main.tf) describes everything: a bucket for the frontend, an Edge Services pipeline that
+serves it on `ppi.dennisek.se`, and a serverless function for the backend, which the browser calls on
+the function's own address. Every push to `master` deploys through [GitHub Actions](../../.github/workflows/github-actions.yml).
 
 ## First-time setup
 

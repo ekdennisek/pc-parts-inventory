@@ -7,6 +7,9 @@ import {
     type EndpointName,
 } from "@pc-parts/shared";
 
+// Set when building for production. In development, Vite proxies /api to the local backend
+const API_URL = import.meta.env.VITE_API_URL ?? "";
+
 // Leaves room for a cold start of the backend
 const TIMEOUT_MS = 20_000;
 
@@ -24,7 +27,7 @@ export class ApiError extends Error {
 }
 
 const buildUrl = (path: string, params: Record<string, string>): string =>
-    path.replace(/:(\w+)/g, (_, name: string) => encodeURIComponent(params[name]));
+    API_URL + path.replace(/:(\w+)/g, (_, name: string) => encodeURIComponent(params[name]));
 
 /** Calls an endpoint, validating both the parameters and the response against the contract */
 async function request<Name extends EndpointName>(

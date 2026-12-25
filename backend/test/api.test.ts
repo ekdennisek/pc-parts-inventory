@@ -37,6 +37,13 @@ test("parts by type returns the requested type", () => {
     }
 });
 
+test("the frontend may call the API from another domain", () => {
+    for (const path of ["/api/games", "/api/nope"]) {
+        const { headers } = handle({ httpMethod: "GET", path });
+        assert.equal(headers["Access-Control-Allow-Origin"], "*");
+    }
+});
+
 test("invalid requests get a typed error", () => {
     assertError(request("/api/parts/toaster"), 400, "INVALID_PARAMS");
     assertError(request("/api/parts/__proto__"), 400, "INVALID_PARAMS");

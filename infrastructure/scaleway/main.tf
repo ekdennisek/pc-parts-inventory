@@ -98,7 +98,10 @@ resource "scaleway_function" "api" {
   deploy       = true
 }
 
-# --- Edge Services: domain -> certificate -> route -> function or bucket ---
+# --- Edge Services: domain -> certificate -> bucket ---
+
+# The Starter plan allows one backend per pipeline, so this only serves the frontend. The browser
+# calls the function on its own address.
 
 resource "scaleway_edge_services_plan" "main" {
   name = "starter"
@@ -119,34 +122,9 @@ resource "scaleway_edge_services_backend_stage" "site" {
   }
 }
 
-resource "scaleway_edge_services_backend_stage" "api" {
-  pipeline_id = scaleway_edge_services_pipeline.main.id
-
-  function_backend_config {
-    function_id = scaleway_function.api.id
-    region      = local.region
-  }
-}
-
-resource "scaleway_edge_services_route_stage" "main" {
-  pipeline_id      = scaleway_edge_services_pipeline.main.id
-  backend_stage_id = scaleway_edge_services_backend_stage.site.id
-
-  rule {
-    backend_stage_id = scaleway_edge_services_backend_stage.api.id
-
-    rule_http_match {
-      path_filter {
-        path_filter_type = "regex"
-        value            = "^/api(/.*)?$"
-      }
-    }
-  }
-}
-
 resource "scaleway_edge_services_tls_stage" "main" {
   pipeline_id         = scaleway_edge_services_pipeline.main.id
-  route_stage_id      = scaleway_edge_services_route_stage.main.id
+  backend_stage_id    = scaleway_edge_services_backend_stage.site.id
   managed_certificate = var.domain_ready
 }
 
@@ -166,6 +144,11 @@ resource "scaleway_edge_services_head_stage" "main" {
 output "cname_target" {
   description = "What the CNAME record of the domain should point to. Also serves the site directly."
   value       = scaleway_edge_services_dns_stage.main.default_fqdn
+}
+
+output "api_url" {
+  description = "Address of the backend, built into the frontend as VITE_API_URL"
+  value       = "https://${scaleway_function.api.domain_name}"
 }
 
 output "site_bucket" {

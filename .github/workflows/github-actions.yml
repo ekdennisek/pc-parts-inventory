@@ -53,7 +53,14 @@ jobs:
         run: |
           tofu init -input=false
           tofu apply -input=false -auto-approve
-          echo "SITE_BUCKET=$(tofu output -raw site_bucket)" >> "$GITHUB_ENV"
+          site_bucket=$(tofu output -raw site_bucket)
+          api_url=$(tofu output -raw api_url)
+          echo "SITE_BUCKET=$site_bucket" >> "$GITHUB_ENV"
+          echo "VITE_API_URL=$api_url" >> "$GITHUB_ENV"
+
+      # The backend address is only known after the deploy above
+      - name: Build frontend with the backend address
+        run: npm run build -w frontend
 
       # Hashed assets go first, so index.html never refers to files that aren't there yet
       - name: Deploy frontend
