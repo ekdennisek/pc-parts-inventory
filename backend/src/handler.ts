@@ -21,6 +21,8 @@ export const handle = (event: unknown): FunctionResponse => {
         statusCode: status,
         headers: {
             "Content-Type": "application/json; charset=utf-8",
+            // The site is on another domain. The data is public, so any site may read it
+            "Access-Control-Allow-Origin": "*",
             // The data only changes on deploy, but should show up right away when it does
             "Cache-Control": "no-cache",
         },
