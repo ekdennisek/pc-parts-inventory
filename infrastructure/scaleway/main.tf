@@ -77,13 +77,14 @@ data "archive_file" "api" {
   output_path = "${path.module}/../../backend/dist/function.zip"
 }
 
+# Scaleway rejects names as short as "ppi" for namespaces
 resource "scaleway_function_namespace" "api" {
-  name = "ppi"
+  name = "pc-parts"
 }
 
 resource "scaleway_function" "api" {
   namespace_id = scaleway_function_namespace.api.id
-  name         = "api"
+  name         = "pc-parts-api"
   runtime      = "node24"
   handler      = "handler.handle"
   privacy      = "public"
