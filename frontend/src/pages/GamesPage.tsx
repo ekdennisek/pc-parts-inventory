@@ -1,7 +1,7 @@
-import React, { useCallback, useMemo } from "react";
+import React, { use, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SearchBar } from "../components/SearchBar";
-import { games } from "../data/games";
+import { callApi } from "../api/client";
 import type { GameStatus } from "../types";
 import { getArrayParam, setParam } from "../hooks/useFilterParams";
 import "./GamesPage.css";
@@ -24,6 +24,7 @@ const StarIcon = () => (
 );
 
 export const GamesPage: React.FC = () => {
+    const { games } = use(callApi("getGames", {}));
     const [searchParams, setSearchParams] = useSearchParams();
 
     const searchTerm = searchParams.get("search") ?? "";
@@ -65,9 +66,9 @@ export const GamesPage: React.FC = () => {
         const tags = new Set<string>();
         games.forEach((game) => game.tags.forEach((tag) => tags.add(tag)));
         return [...tags].sort();
-    }, []);
+    }, [games]);
 
-    const ownedCount = useMemo(() => games.filter((g) => g.status === "owned").length, []);
+    const ownedCount = useMemo(() => games.filter((g) => g.status === "owned").length, [games]);
     const wishlistCount = games.length - ownedCount;
 
     const filteredGames = useMemo(() => {
@@ -89,7 +90,7 @@ export const GamesPage: React.FC = () => {
         }
 
         return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-    }, [statusFilter, searchTerm, selectedTags]);
+    }, [games, statusFilter, searchTerm, selectedTags]);
 
     const isFilterActive = searchTerm.trim() !== "" || selectedTags.length > 0;
 

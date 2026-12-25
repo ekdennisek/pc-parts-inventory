@@ -1,0 +1,31 @@
+{
+    "name": "pc-parts-monorepo",
+    "private": true,
+    "type": "module",
+    "workspaces": [
+        "shared",
+        "backend",
+        "frontend"
+    ],
+    "scripts": {
+        "dev": "concurrently -n api,web \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+        "build": "npm run typecheck -w shared && npm run build -w backend && npm run build -w frontend",
+        "test": "npm test -w backend",
+        "lint": "eslint .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.33.0",
+        "concurrently": "^10.1.0",
+        "eslint": "^9.33.0",
+        "eslint-config-prettier": "^10.1.8",
+        "eslint-plugin-prettier": "^5.5.5",
+        "eslint-plugin-react-hooks": "^5.2.0",
+        "eslint-plugin-react-refresh": "^0.4.20",
+        "globals": "^16.3.0",
+        "prettier": "^3.8.1",
+        "typescript": "~5.8.3",
+        "typescript-eslint": "^8.39.1"
+    }
+}

@@ -1,0 +1,22 @@
+{
+    "name": "@pc-parts/backend",
+    "private": true,
+    "version": "0.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "tsx watch src/dev.ts",
+        "typecheck": "tsc --noEmit",
+        "bundle": "esbuild src/handler.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/function/handler.js && node -e \"fs.writeFileSync('dist/function/package.json', JSON.stringify({ type: 'module' }))\"",
+        "build": "npm run typecheck && npm run bundle",
+        "test": "tsx --test test/*.test.ts"
+    },
+    "devDependencies": {
+        "@types/node": "^24.19.5",
+        "esbuild": "^0.25.9",
+        "tsx": "^4.23.16"
+    },
+    "dependencies": {
+        "@pc-parts/shared": "^0.0.0",
+        "zod": "^4.6.7"
+    }
+}

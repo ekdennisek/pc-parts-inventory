@@ -1,14 +1,13 @@
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { use, useState, useMemo, useCallback, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { cpus } from "../data/cpus";
-import { cpuList } from "../data/cpuList";
-import type { CpuGroup, MasterdataCpu } from "../data/cpuList";
+import { callApi } from "../api/client";
+import type { CpuGroup, MasterdataCpu } from "../types";
 import { getSocketSortOrder } from "../utils/socketSortOrder";
 import { setParam } from "../hooks/useFilterParams";
 import { SearchBar } from "../components/SearchBar";
 import "./CpuCollectionsPage.css";
 
-type Brand = "Intel" | "AMD";
+type Brand = CpuGroup["brand"];
 
 const CheckIcon = () => (
     <svg
@@ -85,28 +84,34 @@ const matchingCpus = (group: CpuGroup, query: string): MasterdataCpu[] =>
         ? group.cpus
         : group.cpus.filter((entry) => entryMatches(entry, query));
 
-const countMatches = (query: string): Record<Brand, number> => {
+const countMatches = (groups: CpuGroup[], query: string): Record<Brand, number> => {
     const counts: Record<Brand, number> = { Intel: 0, AMD: 0 };
     if (!query) return counts;
-    for (const group of cpuList) {
+    for (const group of groups) {
         counts[group.brand] += matchingCpus(group, query).length;
     }
     return counts;
 };
 
 // Jump to the other brand when only it has matches
-const pickTab = (current: Brand, query: string): Brand => {
+const pickTab = (groups: CpuGroup[], current: Brand, query: string): Brand => {
     const other: Brand = current === "Intel" ? "AMD" : "Intel";
-    const counts = countMatches(query);
+    const counts = countMatches(groups, query);
     return counts[current] === 0 && counts[other] > 0 ? other : current;
 };
 
 export const CpuCollectionsPage: React.FC = () => {
+    // Both requests are started before waiting for either
+    const partsCall = callApi("getParts", {});
+    const groupsCall = callApi("getCpuGroups", {});
+    const { cpu: cpus } = use(partsCall);
+    const { groups } = use(groupsCall);
+
     const [searchParams, setSearchParams] = useSearchParams();
     const searchTerm = searchParams.get("search") ?? "";
     const query = normalize(searchTerm.trim());
 
-    const [activeTab, setActiveTab] = useState<Brand>(() => pickTab("Intel", query));
+    const [activeTab, setActiveTab] = useState<Brand>(() => pickTab(groups, "Intel", query));
     const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
     // Groups collapsed by hand while searching; matching groups start expanded
     const [collapsedDuringSearch, setCollapsedDuringSearch] = useState<Set<string>>(new Set());
@@ -115,12 +120,12 @@ export const CpuCollectionsPage: React.FC = () => {
         (value: string) => {
             setSearchParams((prev) => setParam(prev, "search", value || null), { replace: true });
             setCollapsedDuringSearch(new Set());
-            setActiveTab((current) => pickTab(current, normalize(value.trim())));
+            setActiveTab((current) => pickTab(groups, current, normalize(value.trim())));
         },
-        [setSearchParams],
+        [groups, setSearchParams],
     );
 
-    const matchCounts = useMemo(() => countMatches(query), [query]);
+    const matchCounts = useMemo(() => countMatches(groups, query), [groups, query]);
 
     // Group to scroll to once the search is cleared and the full list has rendered
     const [scrollTarget, setScrollTarget] = useState<string | null>(null);
@@ -142,7 +147,7 @@ export const CpuCollectionsPage: React.FC = () => {
     };
 
     const filteredGroups = useMemo(() => {
-        return cpuList
+        return groups
             .filter((group) => group.brand === activeTab)
             .sort((a, b) => {
                 if (a.firstRelease !== b.firstRelease) {
@@ -155,7 +160,7 @@ export const CpuCollectionsPage: React.FC = () => {
                 if (socketDiff !== 0) return socketDiff;
                 return a.codename.localeCompare(b.codename);
             });
-    }, [activeTab]);
+    }, [groups, activeTab]);
 
     const isCollected = (entry: MasterdataCpu): boolean => {
         return cpus.some((cpu) => {

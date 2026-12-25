@@ -1,11 +1,11 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { use, useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SearchBar } from "../components/SearchBar";
 import { PartCard } from "../components/PartCard";
 import { FilterDropdown } from "../components/FilterDropdown";
 import { FilterBar } from "../components/FilterBar";
-import { allParts } from "../data/parts";
-import { builds, usedPartIds } from "../data/builds";
+import { callApi } from "../api/client";
+import { useUsedPartIds } from "../hooks/useUsedPartIds";
 import type { PCPart, PartType, AnyPart } from "../types";
 import { PART_TYPES } from "../types";
 import { getArrayParam, setParam } from "../hooks/useFilterParams";
@@ -29,6 +29,13 @@ const boxFilterOptions: FilterOption[] = [
 ];
 
 export const HomePage: React.FC = () => {
+    // Both requests are started before waiting for either
+    const partsCall = callApi("getParts", {});
+    const buildsCall = callApi("getBuilds", {});
+    const allParts = use(partsCall);
+    const { builds } = use(buildsCall);
+    const usedPartIds = useUsedPartIds();
+
     const [searchParams, setSearchParams] = useSearchParams();
     const [detailModal, setDetailModal] = useState<{ part: AnyPart; partType: PartType } | null>(
         null,
@@ -100,7 +107,7 @@ export const HomePage: React.FC = () => {
             });
         });
         return flat;
-    }, []);
+    }, [allParts]);
 
     // Compute year options from parts data
     const yearOptions = useMemo(() => {
@@ -213,7 +220,7 @@ export const HomePage: React.FC = () => {
         });
 
         return summary;
-    }, []);
+    }, [allParts]);
 
     const isYearFilterActive = yearFrom !== null || yearTo !== null;
 

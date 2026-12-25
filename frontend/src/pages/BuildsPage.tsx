@@ -1,14 +1,6 @@
-import React, { useMemo } from "react";
+import React, { use, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { builds } from "../data/builds";
-import { cases } from "../data/cases";
-import { motherboards } from "../data/motherboards";
-import { cpus } from "../data/cpus";
-import { ram } from "../data/ram";
-import { powerSupplies } from "../data/powerSupplies";
-import { graphicsCards } from "../data/gpus";
-import { storage } from "../data/storage";
-import { peripherals } from "../data/peripherals";
+import { callApi } from "../api/client";
 import type {
     Case,
     Motherboard,
@@ -39,18 +31,24 @@ interface ResolvedBuild {
 }
 
 export const BuildsPage: React.FC = () => {
+    // Both requests are started before waiting for either
+    const partsCall = callApi("getParts", {});
+    const buildsCall = callApi("getBuilds", {});
+    const allParts = use(partsCall);
+    const { builds } = use(buildsCall);
+
     const componentMaps = useMemo(
         () => ({
-            cases: new Map(cases.map((c) => [c.id, c])),
-            motherboards: new Map(motherboards.map((m) => [m.id, m])),
-            cpus: new Map(cpus.map((c) => [c.id, c])),
-            ram: new Map(ram.map((r) => [r.id, r])),
-            powerSupplies: new Map(powerSupplies.map((p) => [p.id, p])),
-            graphicsCards: new Map(graphicsCards.map((g) => [g.id, g])),
-            storage: new Map(storage.map((s) => [s.id, s])),
-            peripherals: new Map(peripherals.map((p) => [p.id, p])),
+            cases: new Map(allParts.case.map((c) => [c.id, c])),
+            motherboards: new Map(allParts.motherboard.map((m) => [m.id, m])),
+            cpus: new Map(allParts.cpu.map((c) => [c.id, c])),
+            ram: new Map(allParts.ram.map((r) => [r.id, r])),
+            powerSupplies: new Map(allParts.powerSupply.map((p) => [p.id, p])),
+            graphicsCards: new Map(allParts.graphicsCard.map((g) => [g.id, g])),
+            storage: new Map(allParts.storage.map((s) => [s.id, s])),
+            peripherals: new Map(allParts.peripheral.map((p) => [p.id, p])),
         }),
-        [],
+        [allParts],
     );
 
     const resolvedBuilds = useMemo(() => {
@@ -80,7 +78,7 @@ export const BuildsPage: React.FC = () => {
                     .filter((p): p is Peripheral => p !== undefined),
             }),
         );
-    }, [componentMaps]);
+    }, [builds, componentMaps]);
 
     return (
         <div className="builds-page">

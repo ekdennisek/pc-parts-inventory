@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { use, useState, useMemo } from "react";
 import type {
     PCBuild,
     BuildStep,
@@ -16,17 +16,10 @@ import type {
     AnyPart,
     PCPart,
 } from "../types";
-import { motherboards } from "../data/motherboards";
-import { cpus } from "../data/cpus";
-import { ram } from "../data/ram";
-import { cases } from "../data/cases";
-import { powerSupplies } from "../data/powerSupplies";
-import { graphicsCards } from "../data/gpus";
-import { storage } from "../data/storage";
-import { peripherals } from "../data/peripherals";
+import { callApi } from "../api/client";
 import { motherboardFormFactors } from "../types";
 import { PartCard } from "../components/PartCard";
-import { usedPartIds } from "../data/builds";
+import { useUsedPartIds } from "../hooks/useUsedPartIds";
 import { FilterDropdown } from "../components/FilterDropdown";
 import { ComponentDetailModal } from "../components/ComponentDetailModal";
 import { ComponentActionDialog } from "../components/ComponentActionDialog";
@@ -70,6 +63,21 @@ const NoParts: React.FC<{ parts: string; condition?: string; years?: YearRange }
 );
 
 export const BuildPlannerPage: React.FC = () => {
+    // Both requests are started before waiting for either
+    const partsCall = callApi("getParts", {});
+    void callApi("getBuilds", {});
+    const {
+        case: cases,
+        motherboard: motherboards,
+        cpu: cpus,
+        ram,
+        powerSupply: powerSupplies,
+        graphicsCard: graphicsCards,
+        storage,
+        peripheral: peripherals,
+    } = use(partsCall);
+    const usedPartIds = useUsedPartIds();
+
     const [build, setBuild] = useState<PCBuild>({
         id: "build-1",
         name: "My PC Build",
@@ -359,7 +367,7 @@ export const BuildPlannerPage: React.FC = () => {
                 pcCase.supportedFormFactors.includes(formFactor),
             ),
         );
-    }, [selectedFormFactors, yearFilter]);
+    }, [cases, selectedFormFactors, yearFilter]);
 
     // Filter motherboards based on selected case
     const availableMotherboards = useMemo(() => {
@@ -370,7 +378,7 @@ export const BuildPlannerPage: React.FC = () => {
         return motherboardsFromYear.filter((mb) =>
             build.case!.supportedFormFactors.includes(mb.formFactor),
         );
-    }, [build.case, yearFilter]);
+    }, [motherboards, build.case, yearFilter]);
 
     // Filter compatible CPUs based on selected motherboard
     const compatibleCPUs = useMemo(() => {
@@ -378,7 +386,7 @@ export const BuildPlannerPage: React.FC = () => {
         return releasedIn(cpus, yearFilter).filter(
             (cpu) => cpu.socket === build.motherboard!.socket,
         );
-    }, [build.motherboard, yearFilter]);
+    }, [cpus, build.motherboard, yearFilter]);
 
     // Filter compatible RAM based on selected motherboard
     const compatibleRAM = useMemo(() => {
@@ -386,18 +394,21 @@ export const BuildPlannerPage: React.FC = () => {
         return releasedIn(ram, yearFilter).filter((ramModule) =>
             build.motherboard!.memoryTypes.includes(ramModule.type),
         );
-    }, [build.motherboard, yearFilter]);
+    }, [ram, build.motherboard, yearFilter]);
 
     const availablePowerSupplies = useMemo(
         () => releasedIn(powerSupplies, yearFilter),
-        [yearFilter],
+        [powerSupplies, yearFilter],
     );
     const availableGraphicsCards = useMemo(
         () => releasedIn(graphicsCards, yearFilter),
-        [yearFilter],
+        [graphicsCards, yearFilter],
     );
-    const availableStorage = useMemo(() => releasedIn(storage, yearFilter), [yearFilter]);
-    const availablePeripherals = useMemo(() => releasedIn(peripherals, yearFilter), [yearFilter]);
+    const availableStorage = useMemo(() => releasedIn(storage, yearFilter), [storage, yearFilter]);
+    const availablePeripherals = useMemo(
+        () => releasedIn(peripherals, yearFilter),
+        [peripherals, yearFilter],
+    );
 
     const totalRAMCapacity = build.ram.reduce((total, ramModule) => total + ramModule.capacity, 0);
     const slotsUsed = build.ram.length;

@@ -2,7 +2,7 @@ import React from "react";
 import type { PCPart, PartType } from "../types";
 import { getSocketColor, PART_TYPE_LABELS } from "../types";
 import "./PartCard.css";
-import type { CpuSocket } from "../data/sockets";
+import type { CpuSocket } from "@pc-parts/shared";
 
 interface PartCardProps {
     part: PCPart;
