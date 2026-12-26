@@ -96,3 +96,39 @@ h4 {
 .wb-mono {
     font-family: var(--font-mono);
 }
+
+.button-primary,
+.button-secondary {
+    padding: 0.625rem 1.125rem;
+    border: 1px solid var(--accent);
+    border-radius: 0;
+    background-color: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.button-secondary {
+    border-color: var(--border-strong);
+    background-color: transparent;
+    color: var(--text-label);
+}
+
+.button-primary:hover:not(:disabled) {
+    border-color: var(--accent-hover);
+    background-color: var(--accent-hover);
+}
+
+.button-secondary:hover:not(:disabled) {
+    border-color: var(--border-subtle);
+    color: var(--text-bright);
+}
+
+.button-primary:disabled,
+.button-secondary:disabled {
+    opacity: 0.6;
+    cursor: default;
+}

@@ -1,9 +1,12 @@
 /** Local server that wraps the function handler. The Vite dev server proxies /api to it. */
 import { createServer } from "node:http";
 import { text } from "node:stream/consumers";
+import { startFakeStorage } from "../test/fakeStorage";
 import { handle } from "./handler";
 
 const port = 8787;
+
+await startFakeStorage();
 
 createServer(async (request, response) => {
     const { pathname } = new URL(request.url ?? "/", "http://localhost");

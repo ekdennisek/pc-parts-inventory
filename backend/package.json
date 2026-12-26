@@ -8,7 +8,7 @@
         "typecheck": "tsc --noEmit",
         "bundle": "node scripts/bundle.js",
         "build": "npm run typecheck && npm run bundle",
-        "test": "tsx --env-file=.env.test --test test/*.test.ts",
+        "test": "tsx --env-file=.env.test --test --test-concurrency=1 test/*.test.ts",
         "db:start": "podman container exists ppi-db && podman start ppi-db || podman run -d --name ppi-db -p 127.0.0.1:5433:5432 -e POSTGRES_USER=ppi -e POSTGRES_PASSWORD=ppi docker.io/library/postgres:16-alpine",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "tsx --env-file=.env.development scripts/migrate.ts",
@@ -23,6 +23,7 @@
     },
     "dependencies": {
         "@pc-parts/shared": "^0.0.0",
+        "aws4fetch": "^1.0.20",
         "drizzle-orm": "^0.45.4",
         "jose": "^6.3.1",
         "pg": "^8.23.1",

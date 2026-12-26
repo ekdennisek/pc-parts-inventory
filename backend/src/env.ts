@@ -15,6 +15,15 @@ const apiEnvSchema = z.object({
     ALLOWED_ORIGIN: z.url(),
 });
 
+const storageEnvSchema = z.object({
+    /** Address of the bucket with the published copies of the data */
+    STORAGE_URL: z.url(),
+    STORAGE_REGION: z.string().min(1),
+    /** "<access key>@<project ID>", as the bucket is in another project than the key's own */
+    STORAGE_ACCESS_KEY: z.string().min(1),
+    STORAGE_SECRET_KEY: z.string().min(1),
+});
+
 const parseEnv = <Output>(schema: z.ZodType<Output>): Output => {
     const result = schema.safeParse(process.env);
     if (!result.success) {
@@ -25,3 +34,4 @@ const parseEnv = <Output>(schema: z.ZodType<Output>): Output => {
 
 export const readDatabaseEnv = () => parseEnv(databaseEnvSchema);
 export const readApiEnv = () => parseEnv(apiEnvSchema);
+export const readStorageEnv = () => parseEnv(storageEnvSchema);

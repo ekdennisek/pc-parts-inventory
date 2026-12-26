@@ -6,7 +6,7 @@ import { z } from "zod";
 import { credentialsSchema, sessionSchema } from "./auth";
 import { savedBuildSchema } from "./builds";
 import { cpuGroupSchema } from "./cpuGroups";
-import { gameSchema } from "./games";
+import { gameInputSchema, gameSchema } from "./games";
 import {
     caseSchema,
     caseWishSchema,
@@ -31,7 +31,7 @@ import {
 type EndpointAuth = "none" | "access" | "refresh";
 
 interface Endpoint {
-    method: "GET" | "POST";
+    method: "GET" | "POST" | "PUT" | "DELETE";
     path: string;
     auth: EndpointAuth;
     params: z.ZodType;
@@ -41,6 +41,9 @@ interface Endpoint {
 
 const noParams = z.strictObject({});
 const noBody = z.undefined();
+
+const gameParams = z.strictObject({ gameId: z.uuid() });
+const gamesResponse = z.object({ games: z.array(gameSchema) });
 
 const partsOfType = <Type extends string, Part extends z.ZodType, Wish extends z.ZodType>(
     partType: Type,
@@ -118,7 +121,33 @@ export const endpoints = {
         auth: "none",
         params: noParams,
         body: noBody,
-        response: z.object({ games: z.array(gameSchema) }),
+        response: gamesResponse,
+    },
+    // Changing a game returns all games, so the page can show the result without asking again
+    createGame: {
+        method: "POST",
+        path: "/api/games",
+        auth: "access",
+        params: noParams,
+        body: gameInputSchema,
+        response: gamesResponse,
+    },
+    /** Replaces everything about the game, so optional values that are left out are removed */
+    updateGame: {
+        method: "PUT",
+        path: "/api/games/:gameId",
+        auth: "access",
+        params: gameParams,
+        body: gameInputSchema,
+        response: gamesResponse,
+    },
+    deleteGame: {
+        method: "DELETE",
+        path: "/api/games/:gameId",
+        auth: "access",
+        params: gameParams,
+        body: noBody,
+        response: gamesResponse,
     },
     login: {
         method: "POST",

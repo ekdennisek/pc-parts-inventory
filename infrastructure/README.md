@@ -2,18 +2,23 @@
 
 [main.tf](main.tf) describes everything: a bucket for the frontend, an Edge Services pipeline that
 serves it on `ppi.dennisek.se`, a serverless function for the backend, which the browser calls on the
-function's own address, and a serverless database for the login. Every push to `master` deploys through [GitHub Actions](../.github/workflows/github-actions.yml).
+function's own address, a serverless database for the games and the login, and a private bucket with a
+copy of the games for visitors. Every push to `master` deploys through [GitHub Actions](../.github/workflows/github-actions.yml).
 
 ## First-time setup
 
 1. In the Scaleway console:
-    - Create the project `pc-parts`.
+    - Create the projects `pc-parts` and `pc-parts-data`. The second one only holds the bucket with the
+      published data, as storage permissions apply to whole projects.
     - Create the private bucket `ekdennisek-pc-parts-tfstate` in Paris, with versioning, for the OpenTofu state.
-    - Create the IAM application `ppi-deploy` with a policy for the project containing
-      `ObjectStorageFullAccess`, `FunctionsFullAccess`, `EdgeServicesFullAccess` and
-      `ServerlessSQLDatabaseFullAccess`.
-    - Create the IAM application `ppi-api`, which the backend logs in to the database as, with a policy
-      for the project containing only `ServerlessSQLDatabaseDataReadWrite`.
+    - Create the IAM applications below, each with a policy that has one rule per project. Check that
+      each policy is attached to its application.
+
+        | Application  | Used by        | `pc-parts`                                                                                                   | `pc-parts-data`                                         |
+        | ------------ | -------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+        | `ppi-deploy` | GitHub Actions | `ObjectStorageFullAccess`, `FunctionsFullAccess`, `EdgeServicesFullAccess`, `ServerlessSQLDatabaseFullAccess` | `ObjectStorageFullAccess`                               |
+        | `ppi-api`    | The backend    | `ServerlessSQLDatabaseDataReadWrite`                                                                         | `ObjectStorageObjectsRead`, `ObjectStorageObjectsWrite` |
+
     - Create an API key for each application, with `pc-parts` as its preferred project.
 2. Add these secrets to the GitHub repository:
 
@@ -22,10 +27,12 @@ function's own address, and a serverless database for the login. Every push to `
     | `SCW_ACCESS_KEY`              | Access key of `ppi-deploy`                                  |
     | `SCW_SECRET_KEY`              | Secret key of `ppi-deploy`                                  |
     | `DEPLOY_APPLICATION_ID`       | Application ID of `ppi-deploy`                              |
+    | `API_ACCESS_KEY`              | Access key of `ppi-api`                                     |
     | `API_SECRET_KEY`              | Secret key of `ppi-api`                                     |
     | `API_APPLICATION_ID`          | Application ID of `ppi-api`                                 |
     | `JWT_SECRET`                  | Output of `openssl rand -base64 48`. Changing it logs you out |
-    | `SCW_DEFAULT_PROJECT_ID`      | ID of the project                                           |
+    | `SCW_DEFAULT_PROJECT_ID`      | ID of the project `pc-parts`                                |
+    | `DATA_PROJECT_ID`             | ID of the project `pc-parts-data`                           |
     | `SCW_DEFAULT_ORGANIZATION_ID` | ID of the organization                                      |
 
 3. Push to `master`. When the workflow is done, its log ends with the `cname_target`. Check that the

@@ -1,12 +1,16 @@
-import React, { use, useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useSession } from "../auth/sessionStore";
+import { GameDialog } from "../components/GameDialog";
 import { SearchBar } from "../components/SearchBar";
-import { callApi } from "../api/client";
-import type { GameStatus } from "../types";
+import type { Game, GameStatus } from "../types";
+import { useApi } from "../hooks/useApi";
 import { getArrayParam, setParam } from "../hooks/useFilterParams";
 import "./GamesPage.css";
 
 type StatusFilter = "all" | GameStatus;
+
+const NO_PARAMS = {};
 
 const StarIcon = () => (
     <svg
@@ -24,7 +28,10 @@ const StarIcon = () => (
 );
 
 export const GamesPage: React.FC = () => {
-    const { games } = use(callApi("getGames", {}));
+    const { games } = useApi("getGames", NO_PARAMS);
+    const session = useSession();
+    // The game being edited, "new" when adding one
+    const [editing, setEditing] = useState<Game | "new" | null>(null);
     const [searchParams, setSearchParams] = useSearchParams();
 
     const searchTerm = searchParams.get("search") ?? "";
@@ -101,8 +108,15 @@ export const GamesPage: React.FC = () => {
                     <div className="wb-eyebrow">Game Library</div>
                     <h1>Games</h1>
                 </div>
-                <div className="games-header-stats wb-mono">
-                    {ownedCount} owned &middot; {wishlistCount} on wishlist
+                <div className="games-header-side">
+                    <div className="games-header-stats wb-mono">
+                        {ownedCount} owned &middot; {wishlistCount} on wishlist
+                    </div>
+                    {session && (
+                        <button className="button-primary" onClick={() => setEditing("new")}>
+                            Add game
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -153,9 +167,9 @@ export const GamesPage: React.FC = () => {
             </div>
 
             <div className="games-grid">
-                {filteredGames.map((game, index) => (
+                {filteredGames.map((game) => (
                     <div
-                        key={`${game.id}-${index}`}
+                        key={game.id}
                         className={`game-card${game.status === "wishlist" ? " wishlist" : ""}`}
                     >
                         {game.status === "wishlist" && (
@@ -191,6 +205,15 @@ export const GamesPage: React.FC = () => {
                                     {tag}
                                 </button>
                             ))}
+                            {session && (
+                                <button
+                                    className="game-edit wb-mono"
+                                    aria-label={`Edit ${game.name}`}
+                                    onClick={() => setEditing(game)}
+                                >
+                                    Edit
+                                </button>
+                            )}
                         </div>
                     </div>
                 ))}
@@ -201,6 +224,13 @@ export const GamesPage: React.FC = () => {
                     <p>No games match the current filters.</p>
                     <p>Try clearing a tag or changing the search.</p>
                 </div>
+            )}
+
+            {editing && (
+                <GameDialog
+                    game={editing === "new" ? undefined : editing}
+                    onClose={() => setEditing(null)}
+                />
             )}
         </div>
     );

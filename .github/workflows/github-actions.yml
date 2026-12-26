@@ -41,7 +41,9 @@ jobs:
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       # The secrets of the backend
       TF_VAR_api_application_id: ${{ secrets.API_APPLICATION_ID }}
+      TF_VAR_api_access_key: ${{ secrets.API_ACCESS_KEY }}
       TF_VAR_api_secret_key: ${{ secrets.API_SECRET_KEY }}
+      TF_VAR_data_project_id: ${{ secrets.DATA_PROJECT_ID }}
       TF_VAR_jwt_secret: ${{ secrets.JWT_SECRET }}
 
     steps:
@@ -88,8 +90,17 @@ jobs:
           tofu apply -input=false -auto-approve
           site_bucket=$(tofu output -raw site_bucket)
           api_url=$(tofu output -raw api_url)
+          data_bucket=$(tofu output -raw data_bucket)
           echo "SITE_BUCKET=$site_bucket" >> "$GITHUB_ENV"
           echo "VITE_API_URL=$api_url" >> "$GITHUB_ENV"
+          echo "DATA_BUCKET=$data_bucket" >> "$GITHUB_ENV"
+
+      # A migration may have changed the data. The backend publishes it again for the next visitor
+      - name: Remove the outdated copy of the data
+        run: aws s3 rm "s3://$DATA_BUCKET" --recursive
+        env:
+          # The bucket is in another project than the key's own
+          AWS_ACCESS_KEY_ID: ${{ secrets.SCW_ACCESS_KEY }}@${{ secrets.DATA_PROJECT_ID }}
 
       # The backend address is only known after the deploy above
       - name: Build frontend with the backend address

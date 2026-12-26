@@ -5,15 +5,15 @@ A (mostly) vibe coded page to keep track of my used and spare PC components. Not
 ## Structure
 
 - `shared` – the API contract: [Zod](https://zod.dev) schemas for all parameters and responses, and the types derived from them
-- `backend` – the data, as TypeScript files, and the API that serves it. Runs as a Scaleway Serverless Function. The login is stored in a Scaleway Serverless SQL Database (PostgreSQL)
+- `backend` – the API and the data that hasn't moved to the database yet, as TypeScript files. Runs as a Scaleway Serverless Function. The games and the login are stored in a Scaleway Serverless SQL Database (PostgreSQL)
 - `frontend` – the React app
 - `infrastructure` – OpenTofu configuration and [deployment instructions](infrastructure/README.md)
 
-To add or change parts, builds, games and wishlists, edit the files in `backend/src/data`.
+To add or change games, log in on the site. To add or change parts, builds and wishlists, edit the files in `backend/src/data`.
 
 ## Development
 
-Requires Node.js 24, and Podman for the local database. Only the login and the tests need the database.
+Requires Node.js 24, and Podman for the local database. The login, the games and the tests need the database.
 
 ```bash
 npm install
@@ -35,6 +35,12 @@ Everything can be read without logging in. An endpoint with `auth: "access"` in 
 - The frontend refreshes the access token when it has expired. That replaces the refresh token too, and restarts the 90 days.
 - Each login is a row in the `sessions` table, which ends when logging out, when the password changes, or when an already replaced refresh token is used, as it must have been copied. An access token that is already out keeps working until its hour is over.
 - After 5 failed attempts, the same client has to wait 15 minutes before trying that username again.
+
+## Published data
+
+Visitors don't read the games from the database, as it takes a few seconds, and a little money, to wake it up. Instead, every change also writes them all to `games.json` in an Object Storage bucket, which `GET /api/games` reads. If the file is missing or outdated, it is created from the database. Every deploy removes it, in case a migration changed the data.
+
+The bucket keeps all earlier versions of the file. In development and tests, `backend/test/fakeStorage.ts` stands in for it.
 
 ## Changing the database
 

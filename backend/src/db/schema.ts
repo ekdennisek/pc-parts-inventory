@@ -2,9 +2,21 @@
  * The database tables. After a change, run "npm run db:generate -w backend" to create the migration
  * that brings an existing database up to date.
  */
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { gameCases, gameStatuses, gameTags } from "@pc-parts/shared";
+import { index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
+
+export const games = pgTable("games", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    gtin: text("gtin"),
+    name: text("name").notNull(),
+    releaseYear: integer("release_year").notNull(),
+    status: text("status", { enum: gameStatuses }).notNull(),
+    tags: text("tags", { enum: gameTags }).array().notNull(),
+    case: text("case", { enum: gameCases }).notNull(),
+    notes: text("notes"),
+});
 
 export const users = pgTable("users", {
     id: uuid("id").primaryKey().defaultRandom(),

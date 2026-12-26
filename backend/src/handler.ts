@@ -1,3 +1,4 @@
+import { endpoints } from "@pc-parts/shared";
 import { z } from "zod";
 import { readApiEnv } from "./env";
 import { handleRequest } from "./router";
@@ -23,7 +24,9 @@ interface FunctionResponse {
 // with an OPTIONS request before sending a token or JSON
 const corsHeaders = {
     "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-    "Access-Control-Allow-Methods": "GET, POST",
+    "Access-Control-Allow-Methods": [
+        ...new Set(Object.values(endpoints).map(({ method }) => method)),
+    ].join(", "),
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "7200",
 };
@@ -49,8 +52,8 @@ export const handle = async (event: unknown): Promise<FunctionResponse> => {
         headers: {
             ...corsHeaders,
             "Content-Type": "application/json; charset=utf-8",
-            // The public data only changes on deploy, but should show up right away when it does.
-            // Everything under /auth is personal and must not be stored
+            // Changes to the public data should show up right away. Everything under /auth is personal
+            // and must not be stored
             "Cache-Control": path.startsWith("/api/auth/") ? "no-store" : "no-cache",
         },
         body: JSON.stringify(result.body),
