@@ -5,50 +5,60 @@ import { builds, usedPartIds } from "../src/data/builds";
 import { allParts } from "../src/data/parts";
 import { handle } from "../src/handler";
 
-const request = (path: string, httpMethod = "GET") => {
-    const { statusCode, body } = handle({ httpMethod, path });
+const request = async (path: string, httpMethod = "GET") => {
+    const { statusCode, body } = await handle({ httpMethod, path });
     return { status: statusCode, text: body, body: JSON.parse(body) as unknown };
 };
 
-const assertError = (response: ReturnType<typeof request>, status: number, code: string) => {
+const assertError = (
+    response: Awaited<ReturnType<typeof request>>,
+    status: number,
+    code: string,
+) => {
     assert.equal(response.status, status);
     assert.equal(apiErrorSchema.parse(response.body).error.code, code);
 };
 
 const partPaths = partTypeSchema.options.map((partType) => `/api/parts/${partType}`);
 
-test("every endpoint responds according to the contract", () => {
-    for (const { path, response } of Object.values(endpoints)) {
+test("every public endpoint responds according to the contract", async () => {
+    for (const { method, auth, path, response } of Object.values(endpoints)) {
+        if (method !== "GET" || auth !== "none") continue;
         const urls = path.includes(":partType") ? partPaths : [path];
         for (const url of urls) {
-            const result = request(url);
+            const result = await request(url);
             assert.equal(result.status, 200, `${url}: ${result.text.slice(0, 500)}`);
             response.parse(result.body);
         }
     }
 });
 
-test("parts by type returns the requested type", () => {
+test("parts by type returns the requested type", async () => {
     for (const partType of partTypeSchema.options) {
-        const { body } = request(`/api/parts/${partType}`);
+        const { body } = await request(`/api/parts/${partType}`);
         const result = endpoints.getPartsByType.response.parse(body);
         assert.equal(result.partType, partType);
         assert.equal(result.parts.length, allParts[partType].length);
     }
 });
 
-test("the frontend may call the API from another domain", () => {
-    for (const path of ["/api/games", "/api/nope"]) {
-        const { headers } = handle({ httpMethod: "GET", path });
-        assert.equal(headers["Access-Control-Allow-Origin"], "*");
+test("only the site may call the API from another domain", async () => {
+    for (const [httpMethod, path] of [
+        ["GET", "/api/games"],
+        ["GET", "/api/nope"],
+        ["OPTIONS", "/api/auth/login"],
+    ]) {
+        const { headers } = await handle({ httpMethod, path });
+        assert.equal(headers["Access-Control-Allow-Origin"], "https://site.example");
+        assert.match(headers["Access-Control-Allow-Headers"], /Authorization/);
     }
 });
 
-test("invalid requests get a typed error", () => {
-    assertError(request("/api/parts/toaster"), 400, "INVALID_PARAMS");
-    assertError(request("/api/parts/__proto__"), 400, "INVALID_PARAMS");
-    assertError(request("/api/nope"), 404, "NOT_FOUND");
-    assertError(request("/api/parts", "POST"), 405, "METHOD_NOT_ALLOWED");
+test("invalid requests get a typed error", async () => {
+    assertError(await request("/api/parts/toaster"), 400, "INVALID_PARAMS");
+    assertError(await request("/api/parts/__proto__"), 400, "INVALID_PARAMS");
+    assertError(await request("/api/nope"), 404, "NOT_FOUND");
+    assertError(await request("/api/parts", "POST"), 405, "METHOD_NOT_ALLOWED");
 });
 
 test("part ids are unique and builds only use parts that exist", () => {

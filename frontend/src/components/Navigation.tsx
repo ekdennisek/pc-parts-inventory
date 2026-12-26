@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { logOut } from "../auth/auth";
+import { useSession } from "../auth/sessionStore";
 import { PART_TYPES } from "../types";
 import "./Navigation.css";
 
 export const Navigation: React.FC = () => {
     const location = useLocation();
+    const session = useSession();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isComponentsOpen, setIsComponentsOpen] = useState(true);
     const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -81,6 +84,11 @@ export const Navigation: React.FC = () => {
     const isComponentsActive = Object.keys(PART_TYPES).some(
         (key) => location.pathname === `/${key}`,
     );
+
+    const handleLogOut = () => {
+        setIsMenuOpen(false);
+        logOut();
+    };
 
     const toggleMenu = () => {
         setIsMenuOpen(!isMenuOpen);
@@ -192,6 +200,20 @@ export const Navigation: React.FC = () => {
                                     </li>
                                 ))}
                             </ul>
+                        </li>
+                        <li>
+                            {session ? (
+                                <button className="nav-logout" onClick={handleLogOut}>
+                                    Log out
+                                </button>
+                            ) : (
+                                <Link
+                                    to="/login"
+                                    className={location.pathname === "/login" ? "active" : ""}
+                                >
+                                    Log in
+                                </Link>
+                            )}
                         </li>
                     </ul>
                 </div>

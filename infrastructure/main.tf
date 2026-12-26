@@ -44,6 +44,30 @@ variable "domain_ready" {
   type        = bool
 }
 
+# The rest are secrets, set as TF_VAR_ environment variables
+
+variable "api_application_id" {
+  description = "ID of the IAM application ppi-api, which the backend logs in to the database as"
+  type        = string
+}
+
+variable "api_secret_key" {
+  description = "Secret key of an API key for ppi-api"
+  type        = string
+  sensitive   = true
+}
+
+variable "jwt_secret" {
+  description = "Signs the login tokens. Changing it logs everyone out."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(var.jwt_secret) >= 32
+    error_message = "The JWT secret must have at least 32 characters."
+  }
+}
+
 # --- Frontend ---
 
 resource "scaleway_object_bucket" "site" {
@@ -65,6 +89,20 @@ resource "scaleway_object_bucket_website_configuration" "site" {
   # Client-side routes such as /games don't exist as files
   error_document {
     key = "index.html"
+  }
+}
+
+# --- Database ---
+
+# Sleeps, and costs nothing but storage, when it hasn't been used for five minutes. Its address is
+# public, but only IAM users and applications with permission for it can log in.
+resource "scaleway_sdb_sql_database" "main" {
+  name    = "pc-parts"
+  min_cpu = 0
+  max_cpu = 1
+
+  lifecycle {
+    prevent_destroy = true
   }
 }
 
@@ -96,6 +134,17 @@ resource "scaleway_function" "api" {
   zip_file     = data.archive_file.api.output_path
   zip_hash     = data.archive_file.api.output_sha256
   deploy       = true
+
+  # Read in backend/src/env.ts
+  environment_variables = {
+    ALLOWED_ORIGIN = "https://${var.domain}"
+    DATABASE_URL   = scaleway_sdb_sql_database.main.endpoint
+    DATABASE_USER  = var.api_application_id
+  }
+  secret_environment_variables = {
+    DATABASE_PASSWORD = var.api_secret_key
+    JWT_SECRET        = var.jwt_secret
+  }
 }
 
 # --- Edge Services: domain -> certificate -> bucket ---
@@ -150,6 +199,11 @@ output "cname_target" {
 output "api_url" {
   description = "Address of the backend, built into the frontend as VITE_API_URL"
   value       = "https://${scaleway_function.api.domain_name}"
+}
+
+output "database_url" {
+  description = "Address of the database, without username and password"
+  value       = scaleway_sdb_sql_database.main.endpoint
 }
 
 output "site_bucket" {

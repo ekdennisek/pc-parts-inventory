@@ -1,13 +1,13 @@
-import type { ApiParams, ApiResponse, EndpointName, PartType } from "@pc-parts/shared";
+import type { ApiResponse, PartType } from "@pc-parts/shared";
+import { logIn } from "./auth/login";
+import { endSession, refreshSession } from "./auth/sessions";
 import { builds, usedPartIds } from "./data/builds";
 import { cpuList } from "./data/cpuList";
 import { games } from "./data/games";
 import { allParts } from "./data/parts";
 import { allWishlists } from "./data/wishlist";
-
-type EndpointHandlers = {
-    [Name in EndpointName]: (params: ApiParams<Name>) => ApiResponse<Name>;
-};
+import { ApiFailure } from "./failure";
+import type { EndpointHandlers } from "./router";
 
 // Written out per type so the compiler can check each type's parts and wishlist against the contract
 const partsByType: {
@@ -41,8 +41,19 @@ const partsByType: {
 
 export const handlers: EndpointHandlers = {
     getParts: () => allParts,
-    getPartsByType: ({ partType }) => partsByType[partType],
+    getPartsByType: ({ params: { partType } }) => partsByType[partType],
     getBuilds: () => ({ builds, usedPartIds }),
     getCpuGroups: () => ({ groups: cpuList }),
     getGames: () => ({ games }),
+    login: ({ body, clientIp }) => logIn(body, clientIp),
+    refreshSession: async ({ claims }) => {
+        const session = await refreshSession(claims);
+        if (!session) throw new ApiFailure(401, "UNAUTHORIZED", "The session has ended");
+        return session;
+    },
+    logout: async ({ claims }) => {
+        await endSession(claims.sessionId);
+        return {};
+    },
+    getCurrentUser: ({ claims }) => ({ username: claims.username }),
 };
