@@ -4,19 +4,28 @@
     "version": "0.0.0",
     "type": "module",
     "scripts": {
-        "dev": "tsx watch src/dev.ts",
+        "dev": "tsx watch --env-file=.env.development src/dev.ts",
         "typecheck": "tsc --noEmit",
-        "bundle": "esbuild src/handler.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/function/handler.js && node -e \"fs.writeFileSync('dist/function/package.json', JSON.stringify({ type: 'module' }))\"",
+        "bundle": "node scripts/bundle.js",
         "build": "npm run typecheck && npm run bundle",
-        "test": "tsx --test test/*.test.ts"
+        "test": "tsx --env-file=.env.test --test test/*.test.ts",
+        "db:start": "podman container exists ppi-db && podman start ppi-db || podman run -d --name ppi-db -p 127.0.0.1:5433:5432 -e POSTGRES_USER=ppi -e POSTGRES_PASSWORD=ppi docker.io/library/postgres:16-alpine",
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "tsx --env-file=.env.development scripts/migrate.ts",
+        "set-password": "tsx --env-file=.env.development scripts/set-password.ts"
     },
     "devDependencies": {
         "@types/node": "^24.19.5",
+        "@types/pg": "^8.23.1",
+        "drizzle-kit": "^0.31.11",
         "esbuild": "^0.25.9",
         "tsx": "^4.23.16"
     },
     "dependencies": {
         "@pc-parts/shared": "^0.0.0",
+        "drizzle-orm": "^0.45.4",
+        "jose": "^6.3.1",
+        "pg": "^8.23.1",
         "zod": "^4.6.7"
     }
 }

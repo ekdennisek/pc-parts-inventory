@@ -166,6 +166,28 @@
     border-bottom-color: var(--accent);
 }
 
+/* Looks like the links around it */
+.nav-logout {
+    width: 100%;
+    padding: 1.25rem 0.75rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: inherit;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.nav-logout:hover {
+    color: var(--text-bright);
+}
+
 /* Components dropdown group */
 .nav-components-group {
     position: relative;
@@ -328,6 +350,17 @@
         background-color: var(--panel-raised);
         border-left: 3px solid var(--accent);
         border-bottom: none;
+    }
+
+    .nav-logout {
+        padding: 1rem 1.5rem;
+        font-size: 1rem;
+        border-bottom: none;
+        border-left: 3px solid transparent;
+    }
+
+    .nav-logout:hover {
+        background-color: var(--panel-raised);
     }
 
     .nav-components-group {

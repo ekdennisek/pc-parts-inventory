@@ -12,6 +12,21 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
 
+    # An empty database for the tests, matching backend/.env.test
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ppi
+          POSTGRES_PASSWORD: ppi
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U ppi -h 127.0.0.1"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+
     env:
       SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
       SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
@@ -24,6 +39,10 @@ jobs:
       AWS_REGION: fr-par
       AWS_ENDPOINT_URL_S3: https://s3.fr-par.scw.cloud
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      # The secrets of the backend
+      TF_VAR_api_application_id: ${{ secrets.API_APPLICATION_ID }}
+      TF_VAR_api_secret_key: ${{ secrets.API_SECRET_KEY }}
+      TF_VAR_jwt_secret: ${{ secrets.JWT_SECRET }}
 
     steps:
       - name: Checkout code
@@ -48,10 +67,24 @@ jobs:
         with:
           tofu_wrapper: false
 
-      - name: Deploy infrastructure and backend
+      # The database has to exist, and be up to date, before the backend that uses it is deployed
+      - name: Create the database
         working-directory: ./infrastructure
         run: |
           tofu init -input=false
+          tofu apply -input=false -auto-approve -target=scaleway_sdb_sql_database.main
+          database_url=$(tofu output -raw database_url)
+          echo "DATABASE_URL=$database_url" >> "$GITHUB_ENV"
+
+      - name: Migrate the database
+        run: npm run db:migrate -w backend
+        env:
+          DATABASE_USER: ${{ secrets.DEPLOY_APPLICATION_ID }}
+          DATABASE_PASSWORD: ${{ secrets.SCW_SECRET_KEY }}
+
+      - name: Deploy infrastructure and backend
+        working-directory: ./infrastructure
+        run: |
           tofu apply -input=false -auto-approve
           site_bucket=$(tofu output -raw site_bucket)
           api_url=$(tofu output -raw api_url)
