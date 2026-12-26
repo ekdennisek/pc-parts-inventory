@@ -22,6 +22,20 @@
             "when": 1798278892448,
             "tag": "0002_import-games",
             "breakpoints": true
+        },
+        {
+            "idx": 3,
+            "version": "7",
+            "when": 1798280670298,
+            "tag": "0003_parts",
+            "breakpoints": true
+        },
+        {
+            "idx": 4,
+            "version": "7",
+            "when": 1798280671254,
+            "tag": "0004_import-parts",
+            "breakpoints": true
         }
     ]
 }

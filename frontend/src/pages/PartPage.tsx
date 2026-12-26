@@ -1,4 +1,4 @@
-import React, { use, useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { SearchBar } from "../components/SearchBar";
 import { FilterDropdown } from "../components/FilterDropdown";
@@ -6,6 +6,9 @@ import { FilterBar } from "../components/FilterBar";
 import { ScrollToTop } from "../components/ScrollToTop";
 import { DetailedPartCard } from "../components/DetailedPartCard";
 import { callApi } from "../api/client";
+import { useSession } from "../auth/sessionStore";
+import { PartDialog } from "../components/PartDialog";
+import { useApi } from "../hooks/useApi";
 import { useUsedPartIds } from "../hooks/useUsedPartIds";
 import type {
     PartType,
@@ -22,6 +25,7 @@ import type {
     MemoryType,
 } from "../types";
 import {
+    PART_TYPE_LABELS,
     PART_TYPES,
     partTypeSchema,
     gpuInterfaces,
@@ -158,15 +162,17 @@ export const PartPage: React.FC = () => {
 
 const PartList: React.FC<{ partType: PartType }> = ({ partType }) => {
     // Both requests are started before waiting for either
-    const partsCall = callApi("getPartsByType", { partType });
     void callApi("getBuilds", {});
-    const { parts, wishlist: wishes } = use(partsCall);
+    const params = useMemo(() => ({ partType }), [partType]);
+    const { parts, wishlist: wishes } = useApi("getPartsByType", params);
     const usedPartIds = useUsedPartIds();
 
     const [searchParams, setSearchParams] = useSearchParams();
     const [detailModal, setDetailModal] = useState<{ part: AnyPart; partType: PartType } | null>(
         null,
     );
+    const session = useSession();
+    const [isAdding, setIsAdding] = useState(false);
     const [isRamSummaryOpen, toggleRamSummary] = useRememberedToggle("ramSummaryOpen");
     const [isMotherboardSummaryOpen, toggleMotherboardSummary] =
         useRememberedToggle("motherboardSummaryOpen");
@@ -396,8 +402,8 @@ const PartList: React.FC<{ partType: PartType }> = ({ partType }) => {
             filtered = filtered.filter(
                 (part) =>
                     part.name.toLowerCase().includes(searchLower) ||
-                    part.brand.toLowerCase().includes(searchLower) ||
-                    part.description.toLowerCase().includes(searchLower) ||
+                    part.brand?.toLowerCase().includes(searchLower) ||
+                    part.description?.toLowerCase().includes(searchLower) ||
                     ("partNumber" in part && part.partNumber?.toLowerCase().includes(searchLower)),
             );
         }
@@ -605,6 +611,11 @@ const PartList: React.FC<{ partType: PartType }> = ({ partType }) => {
                 <h1>{partTypeLabel}</h1>
                 <div className="page-stats">
                     <span className="total-parts">{parts.length} total parts</span>
+                    {session && (
+                        <button className="button-primary" onClick={() => setIsAdding(true)}>
+                            Add {PART_TYPE_LABELS[partType]}
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -943,11 +954,16 @@ const PartList: React.FC<{ partType: PartType }> = ({ partType }) => {
 
             <ScrollToTop />
 
+            {isAdding && (
+                <PartDialog partType={partType} parts={parts} onClose={() => setIsAdding(false)} />
+            )}
+
             {detailModal && (
                 <ComponentDetailModal
                     part={detailModal.part}
                     partType={detailModal.partType}
                     inBuild={usedPartIds.has(detailModal.part.id)}
+                    editableParts={parts}
                     onClose={() => setDetailModal(null)}
                 />
             )}

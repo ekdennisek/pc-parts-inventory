@@ -2,8 +2,8 @@
 
 [main.tf](main.tf) describes everything: a bucket for the frontend, an Edge Services pipeline that
 serves it on `ppi.dennisek.se`, a serverless function for the backend, which the browser calls on the
-function's own address, a serverless database for the games and the login, and a private bucket with a
-copy of the games for visitors. Every push to `master` deploys through [GitHub Actions](../.github/workflows/github-actions.yml).
+function's own address, a serverless database for the games, the parts and the login, and a private bucket with a
+copy of the games and parts for visitors. Every push to `master` deploys through [GitHub Actions](../.github/workflows/github-actions.yml).
 
 ## First-time setup
 

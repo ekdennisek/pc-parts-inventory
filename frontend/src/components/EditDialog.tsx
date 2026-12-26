@@ -19,6 +19,8 @@ const describeError = (error: unknown): string => {
         return "You have been logged out. Log in again in another tab, then come back and save.";
     }
     if (code === "NOT_FOUND") return "It has already been deleted. Reload the page.";
+    // The message says which build it is used in
+    if (code === "IN_USE" && error instanceof ApiError) return `${error.message}.`;
     return "Could not save. Try again.";
 };
 

@@ -111,6 +111,27 @@
     accent-color: var(--accent);
 }
 
+.edit-optional {
+    font-weight: 400;
+    color: var(--text-faint);
+}
+
+.edit-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.edit-slot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5rem auto;
+    gap: 0.5rem;
+}
+
+.edit-slot-add {
+    align-self: flex-start;
+}
+
 /* Stays in view when the form is taller than the screen */
 .edit-dialog-footer {
     position: sticky;

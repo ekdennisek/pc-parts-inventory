@@ -3,45 +3,28 @@ import { logIn } from "./auth/login";
 import { endSession, refreshSession } from "./auth/sessions";
 import { builds, usedPartIds } from "./data/builds";
 import { cpuList } from "./data/cpuList";
-import { allParts } from "./data/parts";
 import { allWishlists } from "./data/wishlist";
 import { ApiFailure } from "./failure";
 import { createGame, deleteGame, getGames, updateGame } from "./games";
+import { createPart, deletePart, getParts, updatePart } from "./parts";
 import type { EndpointHandlers } from "./router";
 
-// Written out per type so the compiler can check each type's parts and wishlist against the contract
-const partsByType: {
-    [Type in PartType]: Extract<ApiResponse<"getPartsByType">, { partType: Type }>;
-} = {
-    cpu: { partType: "cpu", parts: allParts.cpu, wishlist: allWishlists.cpu },
-    motherboard: {
-        partType: "motherboard",
-        parts: allParts.motherboard,
-        wishlist: allWishlists.motherboard,
-    },
-    powerSupply: {
-        partType: "powerSupply",
-        parts: allParts.powerSupply,
-        wishlist: allWishlists.powerSupply,
-    },
-    graphicsCard: {
-        partType: "graphicsCard",
-        parts: allParts.graphicsCard,
-        wishlist: allWishlists.graphicsCard,
-    },
-    ram: { partType: "ram", parts: allParts.ram, wishlist: allWishlists.ram },
-    case: { partType: "case", parts: allParts.case, wishlist: allWishlists.case },
-    storage: { partType: "storage", parts: allParts.storage, wishlist: allWishlists.storage },
-    peripheral: {
-        partType: "peripheral",
-        parts: allParts.peripheral,
-        wishlist: allWishlists.peripheral,
-    },
+const getPartsByType = async (partType: PartType) => {
+    const parts = await getParts();
+    // The compiler can't tell that the parts and the wishlist are of the same type
+    return {
+        partType,
+        parts: parts[partType],
+        wishlist: allWishlists[partType],
+    } as ApiResponse<"getPartsByType">;
 };
 
 export const handlers: EndpointHandlers = {
-    getParts: () => allParts,
-    getPartsByType: ({ params: { partType } }) => partsByType[partType],
+    getParts: () => getParts(),
+    getPartsByType: ({ params }) => getPartsByType(params.partType),
+    createPart: ({ body }) => createPart(body),
+    updatePart: ({ params, body }) => updatePart(params.partId, body),
+    deletePart: ({ params }) => deletePart(params.partType, params.partId),
     getBuilds: () => ({ builds, usedPartIds }),
     getCpuGroups: () => ({ groups: cpuList }),
     getGames: async () => ({ games: await getGames() }),

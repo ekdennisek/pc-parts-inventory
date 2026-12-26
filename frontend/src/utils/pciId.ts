@@ -10,3 +10,15 @@ export function formatPciId(pciId: PciId): string {
         .map(toHex)
         .join(" ");
 }
+
+/** The opposite of formatPciId(), or null when it isn't four hex values */
+export function parsePciId(text: string): PciId | null {
+    const match = text.match(
+        /^([0-9a-f]{4})[\s:]+([0-9a-f]{4})[\s:]+([0-9a-f]{4})[\s:]+([0-9a-f]{4})$/i,
+    );
+    if (!match) return null;
+    const [vendorId, deviceId, subsystemVendorId, subsystemId] = match
+        .slice(1)
+        .map((value) => parseInt(value, 16));
+    return { vendorId, deviceId, subsystemVendorId, subsystemId };
+}

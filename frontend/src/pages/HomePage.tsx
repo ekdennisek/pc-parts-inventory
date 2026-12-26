@@ -5,6 +5,7 @@ import { PartCard } from "../components/PartCard";
 import { FilterDropdown } from "../components/FilterDropdown";
 import { FilterBar } from "../components/FilterBar";
 import { callApi } from "../api/client";
+import { useApi } from "../hooks/useApi";
 import { useUsedPartIds } from "../hooks/useUsedPartIds";
 import type { PCPart, PartType, AnyPart } from "../types";
 import { PART_TYPES } from "../types";
@@ -28,11 +29,12 @@ const boxFilterOptions: FilterOption[] = [
     { value: "Unknown", label: "Unknown", colorClass: "unknown" },
 ];
 
+const NO_PARAMS = {};
+
 export const HomePage: React.FC = () => {
     // Both requests are started before waiting for either
-    const partsCall = callApi("getParts", {});
     const buildsCall = callApi("getBuilds", {});
-    const allParts = use(partsCall);
+    const allParts = useApi("getParts", NO_PARAMS);
     const { builds } = use(buildsCall);
     const usedPartIds = useUsedPartIds();
 
@@ -127,8 +129,8 @@ export const HomePage: React.FC = () => {
             filtered = filtered.filter(
                 (part) =>
                     part.name.toLowerCase().includes(searchLower) ||
-                    part.brand.toLowerCase().includes(searchLower) ||
-                    part.description.toLowerCase().includes(searchLower),
+                    part.brand?.toLowerCase().includes(searchLower) ||
+                    part.description?.toLowerCase().includes(searchLower),
             );
         }
 
@@ -389,6 +391,7 @@ export const HomePage: React.FC = () => {
                     part={detailModal.part}
                     partType={detailModal.partType}
                     inBuild={usedPartIds.has(detailModal.part.id)}
+                    editableParts={allParts[detailModal.partType]}
                     onClose={() => setDetailModal(null)}
                 />
             )}

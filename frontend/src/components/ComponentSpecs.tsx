@@ -100,10 +100,22 @@ export const ComponentSpecs: React.FC<Props> = ({ part, partType }) => {
                 return (
                     <>
                         <SpecRow label="Series" value={gpu.series ?? "-"} />
-                        <SpecRow label="Memory" value={`${gpu.memory} GB ${gpu.memoryType}`} />
-                        <SpecRow label="Core Clock" value={`${gpu.coreClock} MHz`} />
-                        <SpecRow label="Boost Clock" value={`${gpu.boostClock} MHz`} />
-                        <SpecRow label="Power" value={`${gpu.powerConsumption} W`} />
+                        <SpecRow
+                            label="Memory"
+                            value={`${gpu.memory} GB ${gpu.memoryType ?? ""}`}
+                        />
+                        <SpecRow
+                            label="Core Clock"
+                            value={gpu.coreClock && `${gpu.coreClock} MHz`}
+                        />
+                        <SpecRow
+                            label="Boost Clock"
+                            value={gpu.boostClock && `${gpu.boostClock} MHz`}
+                        />
+                        <SpecRow
+                            label="Power"
+                            value={gpu.powerConsumption && `${gpu.powerConsumption} W`}
+                        />
                         <SpecRow label="Interface" value={gpu.interface} />
                         <SpecRow label="PCI ID" value={gpu.pciId ? formatPciId(gpu.pciId) : "-"} />
                     </>
@@ -194,6 +206,7 @@ export const ComponentSpecs: React.FC<Props> = ({ part, partType }) => {
                 <SpecRow label="Original Box" value={part.box ? "Yes" : "No"} />
             )}
             {part.description && <SpecRow label="Description" value={part.description} normal />}
+            {part.notes && <SpecRow label="Notes" value={part.notes} normal />}
 
             <SectionTitle>Specifications</SectionTitle>
             {renderTypeSpecs()}

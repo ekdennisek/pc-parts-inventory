@@ -8,6 +8,7 @@ import { savedBuildSchema } from "./builds";
 import { cpuGroupSchema } from "./cpuGroups";
 import { gameInputSchema, gameSchema } from "./games";
 import {
+    allPartsSchema,
     caseSchema,
     caseWishSchema,
     cpuSchema,
@@ -16,6 +17,7 @@ import {
     graphicsCardWishSchema,
     motherboardSchema,
     motherboardWishSchema,
+    partInputSchema,
     partTypeSchema,
     peripheralSchema,
     peripheralWishSchema,
@@ -65,16 +67,7 @@ export const endpoints = {
         auth: "none",
         params: noParams,
         body: noBody,
-        response: z.object({
-            cpu: z.array(cpuSchema),
-            motherboard: z.array(motherboardSchema),
-            powerSupply: z.array(powerSupplySchema),
-            graphicsCard: z.array(graphicsCardSchema),
-            ram: z.array(ramSchema),
-            case: z.array(caseSchema),
-            storage: z.array(storageSchema),
-            peripheral: z.array(peripheralSchema),
-        }),
+        response: allPartsSchema,
     },
     /** The parts and wishlist of one part type */
     getPartsByType: {
@@ -94,6 +87,33 @@ export const endpoints = {
             partsOfType("peripheral", peripheralSchema, peripheralWishSchema),
         ]),
     },
+    // Changing a part returns all parts, so the page can show the result without asking again
+    createPart: {
+        method: "POST",
+        path: "/api/parts",
+        auth: "access",
+        params: noParams,
+        body: partInputSchema,
+        response: allPartsSchema,
+    },
+    /** Replaces everything about the part, so optional values that are left out are removed */
+    updatePart: {
+        method: "PUT",
+        path: "/api/parts/:partId",
+        auth: "access",
+        params: z.strictObject({ partId: z.uuid() }),
+        body: partInputSchema,
+        response: allPartsSchema,
+    },
+    /** Fails with IN_USE when the part is used in a build */
+    deletePart: {
+        method: "DELETE",
+        path: "/api/parts/:partType/:partId",
+        auth: "access",
+        params: z.strictObject({ partType: partTypeSchema, partId: z.uuid() }),
+        body: noBody,
+        response: allPartsSchema,
+    },
     getBuilds: {
         method: "GET",
         path: "/api/builds",
@@ -103,7 +123,7 @@ export const endpoints = {
         response: z.object({
             builds: z.array(savedBuildSchema),
             // The ids of all parts used in any of the builds
-            usedPartIds: z.array(z.string()),
+            usedPartIds: z.array(z.uuid()),
         }),
     },
     /** CPU master data by codename, for tracking how complete the collection is */
@@ -211,6 +231,7 @@ export const apiErrorSchema = z.object({
             "TOO_MANY_ATTEMPTS",
             "NOT_FOUND",
             "METHOD_NOT_ALLOWED",
+            "IN_USE",
             "INTERNAL_ERROR",
         ]),
         message: z.string(),
