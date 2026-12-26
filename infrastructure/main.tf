@@ -159,6 +159,8 @@ resource "scaleway_function_namespace" "api" {
   name = "pc-parts"
 }
 
+# The backend doesn't need this much memory, but the CPU share follows it, and more CPU makes cold starts
+# faster. So does sandbox v2, compared to v1.
 resource "scaleway_function" "api" {
   namespace_id = scaleway_function_namespace.api.id
   name         = "pc-parts-api"
@@ -166,7 +168,8 @@ resource "scaleway_function" "api" {
   handler      = "handler.handle"
   privacy      = "public"
   http_option  = "redirected"
-  memory_limit = 256
+  memory_limit = 1024
+  sandbox      = "v2"
   min_scale    = 0
   max_scale    = 2
   timeout      = 15
