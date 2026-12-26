@@ -25,6 +25,12 @@
     font-weight: 700;
 }
 
+.games-header-side {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
 .games-header-stats {
     font-size: 0.8125rem;
     color: var(--text-muted);
@@ -245,6 +251,22 @@
     border-color: var(--border-subtle);
 }
 
+.game-edit {
+    margin-left: auto;
+    padding: 4px 8px;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--accent);
+    font-size: 0.625rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.game-edit:hover {
+    border-color: var(--accent);
+}
+
 .games-page .no-results {
     text-align: center;
     padding: 3rem;
@@ -285,6 +307,17 @@
     .status-tab {
         flex: 1;
         height: 44px;
+    }
+
+    .games-header-side {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    /* Easier to hit with a finger */
+    .game-edit {
+        padding: 0.5rem 0.875rem;
+        font-size: 0.6875rem;
     }
 
     .games-grid {

@@ -51,6 +51,16 @@ variable "api_application_id" {
   type        = string
 }
 
+variable "api_access_key" {
+  description = "Access key of the same API key as api_secret_key"
+  type        = string
+
+  validation {
+    condition     = startswith(var.api_access_key, "SCW")
+    error_message = "The access key of ppi-api is missing. Is the secret API_ACCESS_KEY set?"
+  }
+}
+
 variable "api_secret_key" {
   description = "Secret key of an API key for ppi-api"
   type        = string
@@ -65,6 +75,16 @@ variable "jwt_secret" {
   validation {
     condition     = length(var.jwt_secret) >= 32
     error_message = "The JWT secret must have at least 32 characters."
+  }
+}
+
+variable "data_project_id" {
+  description = "ID of the project pc-parts-data"
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-f-]{36}$", var.data_project_id))
+    error_message = "The ID of the project pc-parts-data is missing. Is the secret DATA_PROJECT_ID set?"
   }
 }
 
@@ -106,6 +126,25 @@ resource "scaleway_sdb_sql_database" "main" {
   }
 }
 
+# --- Published data ---
+
+# A copy of the data in the database, which the backend writes on every change and reads for visitors.
+# It has a project of its own because storage permissions apply to whole projects: in the main one,
+# the backend would also get access to the OpenTofu state and the site.
+resource "scaleway_object_bucket" "data" {
+  name       = "dennisek-ppi-data"
+  project_id = var.data_project_id
+
+  # Keeps every earlier version, so that mistakes can be undone
+  versioning {
+    enabled = true
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 # --- Backend ---
 
 # Built by "npm run build -w backend"
@@ -137,13 +176,17 @@ resource "scaleway_function" "api" {
 
   # Read in backend/src/env.ts
   environment_variables = {
-    ALLOWED_ORIGIN = "https://${var.domain}"
-    DATABASE_URL   = scaleway_sdb_sql_database.main.endpoint
-    DATABASE_USER  = var.api_application_id
+    ALLOWED_ORIGIN     = "https://${var.domain}"
+    DATABASE_URL       = scaleway_sdb_sql_database.main.endpoint
+    DATABASE_USER      = var.api_application_id
+    STORAGE_URL        = "https://${scaleway_object_bucket.data.name}.s3.${local.region}.scw.cloud"
+    STORAGE_REGION     = local.region
+    STORAGE_ACCESS_KEY = "${var.api_access_key}@${var.data_project_id}"
   }
   secret_environment_variables = {
-    DATABASE_PASSWORD = var.api_secret_key
-    JWT_SECRET        = var.jwt_secret
+    DATABASE_PASSWORD  = var.api_secret_key
+    JWT_SECRET         = var.jwt_secret
+    STORAGE_SECRET_KEY = var.api_secret_key
   }
 }
 
@@ -204,6 +247,10 @@ output "api_url" {
 output "database_url" {
   description = "Address of the database, without username and password"
   value       = scaleway_sdb_sql_database.main.endpoint
+}
+
+output "data_bucket" {
+  value = scaleway_object_bucket.data.name
 }
 
 output "site_bucket" {

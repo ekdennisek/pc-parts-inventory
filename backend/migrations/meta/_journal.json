@@ -8,6 +8,20 @@
             "when": 1798275467726,
             "tag": "0000_login",
             "breakpoints": true
+        },
+        {
+            "idx": 1,
+            "version": "7",
+            "when": 1798278891393,
+            "tag": "0001_games",
+            "breakpoints": true
+        },
+        {
+            "idx": 2,
+            "version": "7",
+            "when": 1798278892448,
+            "tag": "0002_import-games",
+            "breakpoints": true
         }
     ]
 }

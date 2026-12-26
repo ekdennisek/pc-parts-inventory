@@ -1,9 +1,23 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { after, before, test } from "node:test";
 import { apiErrorSchema, endpoints, partTypeSchema } from "@pc-parts/shared";
 import { builds, usedPartIds } from "../src/data/builds";
 import { allParts } from "../src/data/parts";
+import { pool } from "../src/db/client";
 import { handle } from "../src/handler";
+import { setUpDatabase } from "./database";
+import { startFakeStorage } from "./fakeStorage";
+
+let storage: Awaited<ReturnType<typeof startFakeStorage>>;
+
+before(async () => {
+    await setUpDatabase();
+    storage = await startFakeStorage();
+});
+after(async () => {
+    storage.close();
+    await pool.end();
+});
 
 const request = async (path: string, httpMethod = "GET") => {
     const { statusCode, body } = await handle({ httpMethod, path });
@@ -51,6 +65,7 @@ test("only the site may call the API from another domain", async () => {
         const { headers } = await handle({ httpMethod, path });
         assert.equal(headers["Access-Control-Allow-Origin"], "https://site.example");
         assert.match(headers["Access-Control-Allow-Headers"], /Authorization/);
+        assert.equal(headers["Access-Control-Allow-Methods"], "GET, POST, PUT, DELETE");
     }
 });
 
