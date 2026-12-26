@@ -6,6 +6,7 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import { databaseHost, databaseName, db, pool } from "../src/db/client";
 import { games, loginAttempts, users } from "../src/db/schema";
+import { partTables } from "../src/parts";
 
 const createDatabase = async () => {
     // The password is left out when copying the options, so it is added explicitly
@@ -32,5 +33,11 @@ export const setUpDatabase = async () => {
     await migrate(db, { migrationsFolder });
 };
 
-export const emptyDatabase = () =>
-    db.execute(sql`TRUNCATE ${users}, ${loginAttempts}, ${games} CASCADE`);
+export const emptyDatabase = () => {
+    const tables = [users, loginAttempts, games, ...Object.values(partTables)];
+    const names = sql.join(
+        tables.map((table) => sql`${table}`),
+        sql`, `,
+    );
+    return db.execute(sql`TRUNCATE ${names} CASCADE`);
+};

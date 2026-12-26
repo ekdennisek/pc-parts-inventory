@@ -28,6 +28,7 @@ const fieldLabels: Record<WishlistField, string> = {
     expansionSlots: "Expansion Slots",
     ioShield: "I/O Shield",
     box: "Original Box",
+    notes: "Notes",
     wattage: "Wattage",
     efficiency: "Efficiency",
     modular: "Modular",

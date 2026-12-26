@@ -719,7 +719,7 @@ export const BuildPlannerPage: React.FC = () => {
                                     <span className="component-name">{build.powerSupply.name}</span>
                                     <span className="component-detail">
                                         {build.powerSupply.wattage}W |{" "}
-                                        {build.powerSupply.efficiency || "No rating"}
+                                        {build.powerSupply.efficiency ?? "No rating"}
                                     </span>
                                 </div>
                             </div>

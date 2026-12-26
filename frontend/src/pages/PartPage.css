@@ -22,8 +22,9 @@
 
 .page-stats {
     display: flex;
+    align-items: center;
     justify-content: flex-start;
-    gap: 2rem;
+    gap: 1.25rem;
     flex-wrap: wrap;
 }
 

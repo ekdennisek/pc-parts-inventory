@@ -177,7 +177,8 @@ const BuildCard: React.FC<{ build: ResolvedBuild }> = ({ build }) => {
                     <BuildComponent label="PSU" parts={[build.powerSupply]} buildYear={build.year}>
                         <span className="component-value">{build.powerSupply.name}</span>
                         <span className="component-detail">
-                            {build.powerSupply.wattage}W | {build.powerSupply.efficiency}
+                            {build.powerSupply.wattage}W
+                            {build.powerSupply.efficiency && ` | ${build.powerSupply.efficiency}`}
                         </span>
                     </BuildComponent>
                 )}

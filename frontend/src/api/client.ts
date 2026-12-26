@@ -40,6 +40,17 @@ export function setApiResponse<Name extends PublicQueryName>(
     for (const listener of listeners) listener();
 }
 
+/** Changes a response that has already been fetched. Otherwise there is nothing to do */
+export async function updateApiResponse<Name extends PublicQueryName>(
+    name: Name,
+    params: ApiParams<Name>,
+    update: (previous: ApiResponse<Name>) => ApiResponse<Name>,
+): Promise<void> {
+    const cached = cache.get(toKey(name, params)) as Promise<ApiResponse<Name>> | undefined;
+    const previous = await cached?.catch(() => undefined);
+    if (previous) setApiResponse(name, params, update(previous));
+}
+
 export function subscribeToApi(listener: () => void): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);

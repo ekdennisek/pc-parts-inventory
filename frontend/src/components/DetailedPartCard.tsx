@@ -164,7 +164,7 @@ export const DetailedPartCard: React.FC<DetailedPartCardProps> = ({
                         </div>
                         <div className="spec-item">
                             <span className="spec-label">Efficiency</span>
-                            <span className="spec-value">{psu.efficiency}</span>
+                            <span className="spec-value">{psu.efficiency ?? "-"}</span>
                         </div>
                         <div className="spec-item">
                             <span className="spec-label">Modular</span>
@@ -190,15 +190,21 @@ export const DetailedPartCard: React.FC<DetailedPartCardProps> = ({
                         </div>
                         <div className="spec-item">
                             <span className="spec-label">Core Clock</span>
-                            <span className="spec-value">{gpu.coreClock} MHz</span>
+                            <span className="spec-value">
+                                {gpu.coreClock ? `${gpu.coreClock} MHz` : "-"}
+                            </span>
                         </div>
                         <div className="spec-item">
                             <span className="spec-label">Boost Clock</span>
-                            <span className="spec-value">{gpu.boostClock} MHz</span>
+                            <span className="spec-value">
+                                {gpu.boostClock ? `${gpu.boostClock} MHz` : "-"}
+                            </span>
                         </div>
                         <div className="spec-item">
                             <span className="spec-label">Power</span>
-                            <span className="spec-value">{gpu.powerConsumption}W</span>
+                            <span className="spec-value">
+                                {gpu.powerConsumption ? `${gpu.powerConsumption}W` : "-"}
+                            </span>
                         </div>
                         <div className="spec-item">
                             <span className="spec-label">Interface</span>
@@ -226,7 +232,7 @@ export const DetailedPartCard: React.FC<DetailedPartCardProps> = ({
                         </div>
                         <div className="spec-item">
                             <span className="spec-label">Timings</span>
-                            <span className="spec-value">{memory.timings || "-"}</span>
+                            <span className="spec-value">{memory.timings ?? "-"}</span>
                         </div>
                         <div className="spec-item">
                             <span className="spec-label">Voltage</span>

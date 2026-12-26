@@ -80,3 +80,16 @@
         max-height: 90vh;
     }
 }
+
+/* Stays in view when the content is taller than the modal */
+.modal-actions {
+    position: sticky;
+    bottom: -1.5rem;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.625rem;
+    margin: 1.5rem -1.75rem -1.5rem;
+    padding: 1rem 1.75rem;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+}

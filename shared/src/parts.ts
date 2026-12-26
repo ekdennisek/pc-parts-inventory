@@ -38,7 +38,7 @@ const agpVoltages = ["3.3", "1.5", "0.8"] as const;
 const pciExpressVersions = ["1.0", "2.0", "3.0", "4.0", "5.0"] as const;
 const pciExpressLanes = ["x16", "x16@x8", "x16@x4", "x8", "x4", "x2", "x1"] as const;
 
-const expansionSlotNames = [
+export const expansionSlotNames = [
     "ISA" as const,
     ...pciVersions.map((version) => `PCI ${version}` as const),
     ...agpVoltages.map((voltage) => `AGP ${voltage}` as const),
@@ -47,16 +47,23 @@ const expansionSlotNames = [
     ),
 ];
 
+export const conditions = ["working", "defective"] as const;
+export const ramFormFactors = ["DIMM", "RIMM", "SO-DIMM"] as const;
+export const storageTypes = ["SSD", "HDD"] as const;
+
 export const yearSchema = z.int().min(1970).max(2100);
 
+const textSchema = z.string().trim().min(1).max(200);
+
 export const pcPartSchema = z.object({
-    id: z.string().min(1),
-    name: z.string().min(1),
-    brand: z.string(),
-    description: z.string(),
+    id: z.uuid(),
+    name: textSchema,
+    brand: textSchema.optional(),
+    description: z.string().trim().min(1).max(1000).optional(),
     releaseYear: yearSchema.optional(),
-    condition: z.enum(["working", "defective"]).optional(),
+    condition: z.enum(conditions).optional(),
     box: z.boolean().optional(),
+    notes: z.string().trim().min(1).max(2000).optional(),
 });
 export type PCPart = z.infer<typeof pcPartSchema>;
 
@@ -64,19 +71,19 @@ export const cpuSchema = pcPartSchema.extend({
     cores: z.int().positive(),
     threads: z.int().positive(),
     baseClock: z.number().positive(), // GHz
-    boostClock: z.number().nonnegative().optional(), // GHz, 0 when it has none
+    boostClock: z.number().positive().optional(), // GHz
     socket: z.enum(cpuSocketNames),
     tdp: z.number().positive().optional(), // Watts
-    codename: z.string().optional(),
-    partNumber: z.string().optional(),
-    sSpec: z.string().optional(),
+    codename: textSchema.optional(),
+    partNumber: textSchema.optional(),
+    sSpec: textSchema.optional(),
 });
 export type CPU = z.infer<typeof cpuSchema>;
 
 export const motherboardSchema = pcPartSchema.extend({
     socket: z.enum(cpuSocketNames),
     formFactor: motherboardFormFactorSchema,
-    chipset: z.string(),
+    chipset: textSchema,
     memorySlots: z.int().nonnegative(),
     memoryTypes: z.array(memoryTypeSchema),
     maxMemory: z.number().positive(), // GB
@@ -88,9 +95,9 @@ export type Motherboard = z.infer<typeof motherboardSchema>;
 
 export const powerSupplySchema = pcPartSchema.extend({
     wattage: z.number().positive(),
-    efficiency: z.string(), // 80+ Bronze, Gold, etc.
+    efficiency: textSchema.optional(), // 80+ Bronze, Gold, etc.
     modular: z.boolean(),
-    formFactor: z.string(),
+    formFactor: textSchema,
 });
 export type PowerSupply = z.infer<typeof powerSupplySchema>;
 
@@ -107,11 +114,11 @@ export type PciId = z.infer<typeof pciIdSchema>;
 
 export const graphicsCardSchema = pcPartSchema.extend({
     series: z.enum(gpuSeriesNames).optional(), // GeForce 10, Radeon HD 3000, etc.
-    memory: z.number().nonnegative(), // GB
-    memoryType: z.string(), // GDDR6, etc.
-    coreClock: z.number().nonnegative(), // MHz
-    boostClock: z.number().nonnegative(), // MHz
-    powerConsumption: z.number().nonnegative(), // Watts
+    memory: z.number().positive(), // GB
+    memoryType: textSchema.optional(), // GDDR6, etc.
+    coreClock: z.number().positive().optional(), // MHz
+    boostClock: z.number().positive().optional(), // MHz
+    powerConsumption: z.number().positive().optional(), // Watts
     interface: z.enum(gpuInterfaces), // PCIe 4.0, etc.
     pciId: pciIdSchema.optional(),
 });
@@ -121,10 +128,10 @@ export const ramSchema = pcPartSchema.extend({
     capacity: z.number().positive(), // GB
     type: memoryTypeSchema, // DDR3, DDR4, DDR5, etc.
     speed: z.number().positive(), // MT/s
-    timings: z.string().optional(), // CL16-18-18-38
+    timings: textSchema.optional(), // CL16-18-18-38
     voltage: z.number().positive().optional(), // V
-    formFactor: z.enum(["DIMM", "RIMM", "SO-DIMM"]),
-    partNumber: z.string().optional(),
+    formFactor: z.enum(ramFormFactors),
+    partNumber: textSchema.optional(),
     heatsink: z.boolean().optional(),
 });
 export type RAM = z.infer<typeof ramSchema>;
@@ -139,7 +146,7 @@ export type Case = z.infer<typeof caseSchema>;
 
 export const storageSchema = pcPartSchema.extend({
     capacity: z.number().positive(), // GB
-    type: z.enum(["SSD", "HDD"]),
+    type: z.enum(storageTypes),
     formFactor: z.enum(storageFormFactors),
     interface: z.enum(storageInterfaces),
     readSpeed: z.number().positive().optional(), // MB/s
@@ -175,6 +182,37 @@ export type AnyPart =
     | Case
     | Storage
     | Peripheral;
+
+/** Every part in stock, by part type */
+export const allPartsSchema = z.object({
+    cpu: z.array(cpuSchema),
+    motherboard: z.array(motherboardSchema),
+    powerSupply: z.array(powerSupplySchema),
+    graphicsCard: z.array(graphicsCardSchema),
+    ram: z.array(ramSchema),
+    case: z.array(caseSchema),
+    storage: z.array(storageSchema),
+    peripheral: z.array(peripheralSchema),
+});
+export type AllParts = z.infer<typeof allPartsSchema>;
+
+const partInputOfType = <Type extends PartType, Shape extends z.ZodRawShape>(
+    partType: Type,
+    part: z.ZodObject<Shape>,
+) => z.strictObject({ partType: z.literal(partType), part });
+
+/** What is entered when adding or editing a part */
+export const partInputSchema = z.discriminatedUnion("partType", [
+    partInputOfType("cpu", cpuSchema.omit({ id: true }).strict()),
+    partInputOfType("motherboard", motherboardSchema.omit({ id: true }).strict()),
+    partInputOfType("powerSupply", powerSupplySchema.omit({ id: true }).strict()),
+    partInputOfType("graphicsCard", graphicsCardSchema.omit({ id: true }).strict()),
+    partInputOfType("ram", ramSchema.omit({ id: true }).strict()),
+    partInputOfType("case", caseSchema.omit({ id: true }).strict()),
+    partInputOfType("storage", storageSchema.omit({ id: true }).strict()),
+    partInputOfType("peripheral", peripheralSchema.omit({ id: true }).strict()),
+]);
+export type PartInput = z.infer<typeof partInputSchema>;
 
 /* A wished-for part: any subset of the part's fields, matched against the parts in stock */
 export const cpuWishSchema = cpuSchema.omit({ id: true }).partial();
